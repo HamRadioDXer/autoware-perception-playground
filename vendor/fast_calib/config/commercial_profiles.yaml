@@ -1,0 +1,38 @@
+# FAST-Calib2 commercial teaching-tool defaults.
+# These keys are consumed by the GUI and are intentionally independent from
+# ROS2 node parameters so the calibration core can stay stable.
+
+device_profile:
+  name: "Generic LiDAR-Camera Teaching Kit"
+  camera_model: "Pinhole"
+  lidar_model: "Livox/PointCloud2 compatible"
+  lidar_topic: "/livox/lidar"
+  lidar_frame: "lidar_frame"
+  camera_frame: "camera_frame"
+
+target_profile:
+  name: "FAST-Calib2 reflective annular board"
+  marker_size: 0.20
+  delta_width_qr_center: 0.55
+  delta_height_qr_center: 0.35
+  delta_width_circles: 0.50
+  delta_height_circles: 0.40
+  circle_radius: 0.12
+  annulus_half_width: 0.025
+  board_width: 1.40
+  board_height: 1.00
+
+quality_thresholds:
+  rmse_pass_m: 0.030
+  rmse_warn_m: 0.060
+  geometry_rmse_pass_mm: 20.0
+  geometry_rmse_warn_mm: 40.0
+  geometry_max_error_pass_mm: 30.0
+  geometry_max_error_warn_mm: 60.0
+  required_center_count: 4
+
+report:
+  output_dir_name: "calibration_report"
+  machine_yaml: "report.yaml"
+  human_html: "report.html"
+  overlay_image: "overlay.png"

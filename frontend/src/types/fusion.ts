@@ -1,0 +1,16 @@
+import type {SessionStatus} from './index'
+import type {PointBox} from './perception'
+export type FusionNode='detection'|'fusion'|'tracking'|'prediction'
+export type FusionParameters=Record<FusionNode,Record<string,number|boolean>>
+export interface FusionParameter {default:number|boolean;label:string;unit?:string;help:string;min?:number;max?:number;step?:number;choices?:number[];kind?:string;advanced?:boolean}
+export interface FusionJob {id:string;kind:string;status:string;stage:string;progress:number;error?:string;result?:{run_id?:string};created_at:string}
+export interface FusionMetrics {image:{macro_f1:number;classes:Record<string,{tp:number;fp:number;fn:number;f1:number}>};fusion:{macro_f1:number};tracking:{idf1:number;id_switches:number;fragmentations:number};prediction:{ade:number|null;fde:number|null;coverage:number;eligible_origins:number;evaluated_origins:number;moving_tracks:number}}
+export interface FusionRun {id:string;job_id:string;dataset_id:string;revision:number;kind:string;node:FusionNode;parameters:FusionParameters;frame_ids:string[];metrics:FusionMetrics|null;elapsed_sec:number;created_at:string;evidence_id:number}
+export interface FusionFrameInfo {id:string;scene:string;index:number;relative_time_sec:number;timestamp_ns:number;width:number;height:number;point_count:number;split:string}
+export interface FusionOverview {session_id:number;session_status:SessionStatus;revision:number;course:{title:string;version:string;grading_available:boolean;parameters:Record<FusionNode,Record<string,FusionParameter>>;answers:Array<{id:string;kind:string;prompt:string;options?:Array<{id:string;label:string}>}>};parameters:{dataset_id:string;values:FusionParameters}|null;datasets:Array<{id:string;name:string;frames:FusionFrameInfo[]}>;jobs:FusionJob[];runs:FusionRun[];comparisons:Array<{node:FusionNode;run_a:string;run_b:string;observation:string}>;score:{total:number;items:Array<{id:string;name:string;score:number;max_score:number;reason:string}>};acceptance:{completed:boolean;passed:boolean;reasons:string[]}}
+export interface ImageDetection {id:string;label:string;source_class:string;bbox:number[];confidence:number}
+export interface Association {object_id:string;detection_id:string|null;iou:number;kept:boolean;reason:string;roi:number[]|null}
+export interface FusionBox extends PointBox {roi?:number[]|null;association?:Association}
+export interface FusionTrack extends FusionBox {source_object_id:string|null;state:string;speed_mps:number;history:Array<{position:number[]}>;prediction:Array<{t:number;position:number[]}>}
+export interface FusionFrame {frame_id:string;index:number;relative_time_sec:number;timestamp_ns:number;job_id:string;dataset_id:string;revision:number;width:number;height:number;node:FusionNode;point_count:number;detections:ImageDetection[];boxes:FusionBox[];fused:FusionBox[];associations:Association[];tracks:FusionTrack[];completed_frames:number;total_frames:number;scorable:boolean;timing:{yolo_ms:number;centerpoint_ms:number;fusion_ms:number;tracking_ms:number;prediction_ms:number;frame_ms:number;source_hz:number;processing_hz:number;cache_hit:boolean}}
+export interface PreparedFusionFrame {frame:FusionFrame;image:HTMLImageElement;url:string;cloud:Float32Array;dispose:()=>void}

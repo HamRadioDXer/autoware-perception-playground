@@ -1,0 +1,86 @@
+IMX390 摄像头恢复工具
+适用机器：192.168.3.202，L4T R36.4.4 / 5.15.148-tegra
+日期：2026-11-23
+
+现状与验证边界
+
+已确认 sg_imx390 提供按传感器解除绑定和重新绑定接口。
+recover_camera.sh 已做 Bash 语法检查、目标设备只读检查，并使用此前
+实采的正常/异常 V4L2 日志验证验收逻辑。
+2026-11-23 用户已在本机执行一次 --apply 9-0044，恢复失败。
+证据目录：/home/jetson/meteor/out/camera_recovery_20261123T090850Z_9-0044
+本次结果：重新绑定成功、video3 节点重新出现，但初始化时向传感器
+0x2be 寄存器写入失败，随后 STREAMON 返回 No such device，未收到帧。
+当前驱动会在此情况下仍输出 Detected IMX390 sensor；设备节点和
+Detected 日志都不能独立证明传感器初始化成功。
+它不是已经验证的绿屏修复方案。当前故障不应继续循环执行 --apply。
+
+当前恢复步骤
+
+停止采集/预览和实时推理后，在 Orin 终端执行正常系统重启：
+
+  sudo reboot
+
+此操作会重启整台 Orin、重新加载驱动；不保证外部相机电源同时断电。
+重启后先验证原始 UYVY 帧的 ERROR 标志、时间戳及新图像内容，再启动
+推理。若重启仍无法恢复，需要结合本板供电/复位控制和匹配的驱动源码
+处理 MAX96712 与相机链路，不能直接把重复重绑作为修复。
+当前 SSH 会话不能免密 sudo，系统重启需由本机有 sudo 权限的终端执行。
+
+工具命令（--apply 是单传感器重绑实验，不是整条链路重启）
+
+  cd /home/jetson/meteor
+  ./live/tools/recover_camera.sh --check 9-0044
+  sudo ./live/tools/recover_camera.sh --apply 9-0044
+
+9-0044 是目前 video3 对应的物理传感器。
+9-0042 是目前 video1；若测试这路，替换命令末尾的设备标识即可。
+同一时间只恢复一路。底层重绑定验证完成前先关闭相机采集/预览和
+实时推理。工具检测到设备占用或现有 DLA 推理锁时会退出，不会杀进程。
+
+工具执行顺序
+
+1. 核对物理 I2C 标识及 sg_imx390 驱动；取得维护锁与推理锁。
+2. 检查 video、v4l-subdev、media 节点是否仍被进程使用。
+3. 保存原设备映射，解除并重新绑定该传感器；MAX96712 保持加载。
+4. 按设备名称重新查找 /dev/videoN，避免重注册后的编号变化导致串路。
+5. 检查本次初始化日志；若出现目标传感器的寄存器写入失败，立即报告
+   sensor_initialization_failed 并跳过 STREAMON，避免已知失败路径。
+   日志无此错误时，用原生 v4l2-ctl 抓取 150 个 1920×1080 UYVY 缓冲。
+   抓帧外层 timeout 15 秒；内核 bind/unbind 本身没有硬实时退出保证。
+6. 保存变更后映射、内核日志及验收 JSON 到 out/camera_recovery_*。
+
+验收要求：至少 150 个正常缓冲；无 V4L2 ERROR 标志；时间戳有效且
+递增；正常帧序号递增；每帧大小正确。v4l2-ctl 的退出码不能独立作为
+验收依据：本次 STREAMON 失败时它仍返回了 0。新版解析器会独立检查
+失败的 ioctl，并将本次日志识别为 streamon_failed。失败时返回非零，
+不循环复位，不自动启动相机服务。
+transport_pass=true 只代表本轮传输检查通过。颜色是否恢复还需要
+重新抓图确认；格式解释错误也可能出现绿屏，不一定带 ERROR 标志。
+
+为什么没有直接卸载 MAX96712
+
+对当前安装模块的反汇编检查发现 max96712_remove() 会对传入的
+i2c_client 调用 i2c_unregister_device()。在驱动移除回调中又注销
+同一设备，需要核对驱动源码及生命周期，不能假定可安全反复卸载。
+这是维护风险判断，不是对本次绿屏根因的认定。
+
+max96712_reset_link() 也有一次性状态门控；已有状态清除后，重新
+打开摄像头未必重新执行链路开关。因此重启采集应用不能保证复位
+解串器。当前 debugfs 写接口只发现日/夜模式分支，未发现通用复位命令。
+
+恢复层级
+
+采集进程重开 → 单个传感器重新绑定 → 驱动支持的链路/解串器复位
+→ 板级相机供电复位。后两项需结合本板驱动和硬件控制方式实现。
+解串器为多路相机共享，复位范围需要明确。当前工具只实现第二项。
+若重绑定后持续出现 CRC/帧结构错误或绿屏，需要继续定位原始 UYVY、
+VIC/RGBA、模型 RGB 输入各阶段，不能把无限次重启作为解决方案。
+
+本工具不改 nvpmodel，不重编或重载 DLA 引擎，不调用 Python。
+
+参考：
+Linux 驱动绑定与 probe/remove 生命周期：
+https://www.kernel.org/doc/html/latest/driver-api/driver-model/binding.html
+NVIDIA R36.4 GMSL 驱动框架（参考设计；当前 MAX96712 为定制实现）：
+https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/CameraDevelopment/JetsonVirtualChannelWithGmslCameraFramework.html

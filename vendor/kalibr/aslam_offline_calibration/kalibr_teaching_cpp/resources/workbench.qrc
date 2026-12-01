@@ -1,0 +1,4 @@
+<RCC><qresource prefix="/kalibr">
+  <file>theme_workbench.qss</file><file>theme.qss</file><file>theme_dark_industrial.qss</file><file>check.svg</file>
+  <file>workbench_layout.qss</file>
+</qresource></RCC>

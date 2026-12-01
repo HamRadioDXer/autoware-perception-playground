@@ -1,0 +1,74 @@
+experiment_code: EXP08
+version: exp08-2026.10-orin-jp621-v1
+title: 多传感器融合感知实验
+acceptance_mode: offline_streaming
+source: kitti_offline
+online_enabled: false
+dataset_version: kitti-tracking-0000-0002-v1
+display_max_points: 50000
+pass_score: 80
+reference_fraction: 0.8
+steps:
+  - {code: data, name: 数据准备}
+  - {code: detection, name: 图像与点云检测}
+  - {code: fusion, name: 融合关联}
+  - {code: tracking, name: 多目标跟踪}
+  - {code: prediction, name: 轨迹预测}
+  - {code: submit, name: 验收与提交}
+weights: {data: 10, detection: 10, fusion: 10, tracking: 10, prediction: 10, detection_quality: 10, tracking_quality: 10, prediction_quality: 10, questions: 20}
+parameters:
+  detection:
+    yolo_confidence: {default: 0.25, min: 0.05, max: 0.90, step: 0.05, label: 图像检测置信阈值, unit: '', help: 提高阈值会减少低分框，也可能遗漏目标。}
+    centerpoint_confidence: {default: 0.35, min: 0.05, max: 0.90, step: 0.05, label: 点云检测置信阈值, unit: '', help: 点云模型的分数与图像模型不可直接比较。}
+    yolo_nms: {default: 0.70, min: 0.05, max: 0.90, step: 0.05, label: 图像 NMS 阈值, advanced: true, unit: '', help: 抑制高度重叠的重复检测框。}
+    centerpoint_nms: {default: 0.10, min: 0.05, max: 0.70, step: 0.05, label: 点云 NMS 阈值, advanced: true, unit: '', help: 过低可能抑制相邻目标。}
+  fusion:
+    enabled: {default: true, label: 启用图像确认, kind: boolean, help: 关闭后保留点云检测结果，用于对比。}
+    iou: {default: 0.30, min: 0.05, max: 0.90, step: 0.05, label: 投影框重叠阈值, unit: '', help: 三维框投影与图像框的 IoU 超过此值才确认匹配。}
+    high_confidence: {default: 0.60, min: 0.35, max: 0.95, step: 0.05, label: 点云高分直接保留, unit: '', help: 高于阈值直接保留；相机视场外的点云目标也单独保留。}
+  tracking:
+    association_scale: {default: 1.0, min: 0.5, max: 2.0, step: 0.1, label: 关联距离倍率, unit: 倍, help: 默认车辆 5 m、行人 2 m；放大容易串 ID，缩小容易断轨。}
+    max_lost_sec: {default: 1.0, min: 0.2, max: 3.0, step: 0.1, label: 最大丢失保留, unit: s, help: 最长保留时间；原生概率和协方差门限仍可能提前删除目标。}
+  prediction:
+    horizon: {default: 3, choices: [1, 2, 3], label: 预测时长, unit: s, help: 正式验收固定使用 3 秒，练习可对比不同时间跨度。}
+    interval: {default: 0.5, choices: [0.1, 0.2, 0.5], label: 轨迹采样间隔, unit: s, help: 减小间隔只增加显示轨迹点，不会增加未来观测。}
+metric_definition:
+  classes: [CAR, PEDESTRIAN]
+  image_iou: 0.5
+  bev_iou: 0.25
+  subset: KITTI camera-visible, box height >=25 px, truncation <=0.5, occlusion <=2; DontCare and non-scored objects ignored
+  identity: Global maximum co-occurrence assignment; class-aware BEV similarity >=0.25
+  prediction: 3 s in world coordinates; all 30 future labels required; ADE excludes origin; missing outputs reduce coverage
+  time: 同步帧编号建立 10 Hz 相对时间轴，不代表实测传感器延迟
+answers:
+  - id: depth
+    kind: choice
+    required: true
+    prompt: 图像有检测框而点云没有对应目标，可以直接产生可靠的三维位置吗？
+    options: [{id: a, label: 可以，框面积就是距离}, {id: b, label: 不可以，缺少三维定位证据}, {id: c, label: 可以，置信度等于深度}]
+    correct: b
+  - id: fusion
+    kind: choice
+    required: true
+    prompt: 本实验融合节点主要做什么？
+    options: [{id: a, label: 用标定投影和图像框确认点云目标}, {id: b, label: 保证每个目标都更准确}, {id: c, label: 利用未来标注补全目标}]
+    correct: a
+  - id: identity
+    kind: choice
+    required: true
+    prompt: 目标交汇时跟踪 ID 互换意味着什么？
+    options: [{id: a, label: 检测框颜色改变但跟踪完全正确}, {id: b, label: 物体类别一定改变}, {id: c, label: 跨帧关联发生错误}]
+    correct: c
+  - id: ego
+    kind: choice
+    required: true
+    prompt: 为什么估计目标速度需要自车位姿？
+    options: [{id: a, label: 消除自车运动对相对位置变化的影响}, {id: b, label: 自动提高图像分辨率}, {id: c, label: 不需要，直接相减即可}]
+    correct: a
+  - id: prediction
+    kind: choice
+    required: true
+    prompt: 只预测少数容易目标可能让 ADE 很低，为什么还要看覆盖率？
+    options: [{id: a, label: 覆盖率等于检测置信度}, {id: b, label: 避免遗漏大量目标却得到高分}, {id: c, label: 尾帧没有真值时按零误差计算}]
+    correct: b
+  - {id: analysis, kind: text, required: true, prompt: 结合保存的 A/B 结果说明一次误检、关联、ID 或预测变化；分析恒速度预测的适用范围。}

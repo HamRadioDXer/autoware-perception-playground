@@ -1,0 +1,57 @@
+experiment_code: EXP10
+version: exp10-meteor-orin-v1
+title: METEOR BEV 多任务感知实验
+acceptance_mode: offline_inference
+frame_count: 147
+pass_score: 80
+weights: {baseline: 30, threshold: 25, occlusion: 25, questions: 20}
+defaults: {det2d: 0.30, vehicle: 0.35, vru: 0.15}
+steps:
+  - {code: baseline, name: 完整默认推理}
+  - {code: threshold, name: 阈值对比}
+  - {code: occlusion, name: 实际遮挡对比}
+  - {code: questions, name: 实验理解}
+parameters:
+  det2d: {default: 0.30, min: 0.05, max: 0.95, step: 0.05, label: 二维检测阈值}
+  vehicle: {default: 0.35, min: 0.05, max: 0.95, step: 0.05, label: 车辆三维检测阈值}
+  vru: {default: 0.15, min: 0.05, max: 0.95, step: 0.05, label: 行人与骑行者三维检测阈值}
+camera_choices:
+  - {id: CAM_FRONT_LEFT, label: 左前相机}
+  - {id: CAM_FRONT_WIDE, label: 前视广角相机}
+  - {id: CAM_FRONT_RIGHT, label: 右前相机}
+  - {id: CAM_BACK_LEFT, label: 左后相机}
+  - {id: CAM_BACK_WIDE, label: 后视广角相机}
+  - {id: CAM_BACK_RIGHT, label: 右后相机}
+limits: {upload_bytes: 536870912, expanded_bytes: 1073741824}
+metric_note: 本实验根据完整推理、受控对比和理解题评分，不将运行成功或检测数量作为感知准确率。
+answers:
+  - id: inference
+    kind: choice
+    required: true
+    prompt: 本实验调整检测阈值会改变模型权重吗？
+    options: [{id: a, label: 会重新训练所有权重}, {id: b, label: 不会，只改变推理输出的筛选}, {id: c, label: 会自动增加训练数据}]
+    correct: b
+  - id: bev
+    kind: choice
+    required: true
+    prompt: 多相机信息转换到 BEV 表达需要什么？
+    options: [{id: a, label: 仅需要浏览器窗口大小}, {id: b, label: 把图像简单横向拼接}, {id: c, label: 相机几何与模型学习到的空间表示}]
+    correct: c
+  - id: threshold
+    kind: choice
+    required: true
+    prompt: 提高检测阈值后框变少，应该如何解释？
+    options: [{id: a, label: 低分候选被过滤，也可能遗漏真实目标}, {id: b, label: 准确率一定提高}, {id: c, label: 场景中物体真的减少}]
+    correct: a
+  - id: occlusion
+    kind: choice
+    required: true
+    prompt: 本实验遮挡相机的有效对比应该怎样做？
+    options: [{id: a, label: 只在浏览器隐藏图像}, {id: b, label: 同模型同帧同阈值下实际遮挡输入并重新推理}, {id: c, label: 更换模型和场景后比较}]
+    correct: b
+  - id: evidence
+    kind: choice
+    required: true
+    prompt: 哪项材料可以支持本实验的完整运行得分？
+    options: [{id: a, label: 运行按钮已点击}, {id: b, label: 浏览器出现一帧预览}, {id: c, label: 后端核验完整 147 帧与模型数据哈希的运行记录}]
+    correct: c

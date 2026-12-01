@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>实验一结果{{ '预览' if draft else '报告' }} · {{ student.student_no }}</title>
+  <style>
+    @page { size: A4; margin: 16mm 14mm 18mm; @bottom-left { content: "EXP01 · 传感器安装启动试验"; font-size: 9pt; color: #65758a; } @bottom-right { content: counter(page) " / " counter(pages); font-size: 9pt; color: #65758a; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #203650; background: #eef3f9; font-family: "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; font-size: 16px; line-height: 1.65; }
+    main { max-width: 1160px; margin: 24px auto; padding: 38px 42px; border-radius: 12px; background: white; box-shadow: 0 14px 40px rgb(35 66 104 / 10%); }
+    h1 { margin: 8px 0 5px; color: #173f70; font-size: 30px; line-height: 1.35; letter-spacing: .02em; }
+    h2 { margin: 32px 0 12px; padding-bottom: 8px; border-bottom: 2px solid #d5e4f6; color: #174e8e; font-size: 21px; break-after: avoid; }
+    h3 { margin: 20px 0 8px; font-size: 17px; break-after: avoid; }
+    p { margin: 8px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; table-layout: fixed; font-size: 15px; }
+    th, td { border: 1px solid #d7e1ec; padding: 9px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; word-wrap: break-word; }
+    th { color: #355577; background: #eff5fc; font-weight: 600; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+    .eyebrow { color: #56738f; font-size: 14px; letter-spacing: .08em; }
+    .notice { padding: 12px 16px; border-left: 4px solid #d59a2c; background: #fff7e8; }
+    .frozen { border-color: #3c7fc6; background: #edf5fe; }
+    .badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 14px; font-weight: 600; }
+    .pass { color: #18623c; background: #e7f5eb; }
+    .fail { color: #a12e2e; background: #fff0ee; }
+    .warn { color: #865d10; background: #fff5dd; }
+    .unknown { color: #596879; background: #edf1f5; }
+    .summary td { background: #f7faff; text-align: center; }
+    .summary strong { display: block; font-size: 27px; color: #174e8e; }
+    .muted, small { color: #536b84; font-size: 14px; }
+    small { display: block; }
+    .hash, code { font-family: "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; word-wrap: break-word; font-size: 12px; }
+    .answer { white-space: pre-wrap; }
+    .empty { padding: 12px 16px; background: #f4f6f8; color: #596879; }
+    .problems { padding-left: 22px; }
+    .problems li { margin-bottom: 4px; }
+    .meta { margin-bottom: 8px; color: #536b84; font-size: 14px; }
+    .sensor-name { width: 17%; } .sensor-topic { width: 25%; }
+    .reason-row td { padding-top: 6px; padding-bottom: 9px; background: #fafbfd; color: #536078; }
+    .sensor-block { break-inside: avoid; }
+    .report-subtitle { margin: 0 0 22px; color: #55708c; font-size: 16px; }
+    .result-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 20px; }
+    .result-strip > div { min-height: 86px; padding: 13px 15px; border: 1px solid #d9e5f2; border-radius: 8px; background: linear-gradient(145deg,#f9fbfe,#f1f6fc); }
+    .result-strip span { display: block; color: #5b7086; font-size: 13px; }
+    .result-strip strong { display: block; margin-top: 4px; color: #174e8e; font-size: 24px; }
+    .result-strip .status-value { margin-top: 9px; font-size: 16px; }
+    .section-lead { margin-bottom: 12px; color: #47617b; }
+    .issue-summary { padding: 14px 18px; border: 1px solid #efd69d; border-radius: 8px; background: #fffaf0; }
+    .issue-summary h3 { margin-top: 0; color: #795313; }
+    .score-total th, .score-total td { background: #edf5fe; font-size: 16px; }
+    @media (max-width: 800px) { main { margin: 0; padding: 20px 16px; border-radius: 0; box-shadow: none; } h1 { font-size: 24px; } .result-strip { grid-template-columns: 1fr 1fr; } .scroll-table { overflow-x: auto; } .scroll-table table { min-width: 760px; } }
+    @media print { body { background: white; font-size: 10.5pt; } main { max-width: none; margin: 0; padding: 0; } h1 { font-size: 21pt; } h2 { margin-top: 18px; font-size: 14pt; } h3 { font-size: 11.5pt; } table { font-size: 9.5pt; } th, td { padding: 6px 7px; } .badge, .muted, small, .meta, .eyebrow { font-size: 9pt; } .hash, code { font-size: 8pt; word-break: break-all; } .summary strong { font-size: 18pt; } .scroll-table { overflow: visible; } .scroll-table table { min-width: 0; } }
+  </style>
+</head>
+<body>
+{% include "teaching_context.html.j2" %}<main>
+{% macro badge(result) -%}<span class="badge {{ result.tone }}">{{ result.label }}</span>{%- endmacro %}
+{% macro sensor_table(check) %}
+  <p class="meta">证据 #{{ check.evidence_id or '无' }} · 检查时间 {{ check.checked_at }} · 设备快照时间 {{ check.sampled_at }} · 来源 {{ check.source }}</p>
+  {% if check.rows %}
+  <div class="scroll-table"><table class="sensors">
+    <thead><tr><th class="sensor-name">传感器</th><th class="sensor-topic">数据来源 / 接口</th><th>连接状态</th><th>实测数据<br>频率要求</th><th>数据时效</th><th>检查结果</th></tr></thead>
+    {% for sensor in check.rows %}<tbody class="sensor-block" data-sensor-id="{{ sensor.id }}">
+    <tr><td><strong>{{ sensor.name }}</strong><small>{{ sensor.id }} · {{ '必需' if sensor.required else '选配／未标注' }}</small></td>
+      <td><code>{{ sensor.topic }}</code>{% if sensor.interface != '—' %}<small>接口：{{ sensor.interface }}</small>{% endif %}</td>
+      <td>{{ badge(sensor.state) }}</td><td>{{ sensor.measurement }}<small>频率要求 {{ sensor.frequency_range }} Hz</small></td>
+      <td>{{ sensor.latency }} ms<small>{{ sensor.timing_label }} · 累计 {{ sensor.message_count }}</small></td><td>{{ badge(sensor.quality) }}</td></tr>
+    <tr class="reason-row"><td colspan="6"><strong>检查说明：</strong>{{ sensor.reason }}</td></tr>
+    </tbody>{% endfor %}
+  </table></div>
+  {% else %}<p class="empty">没有传感器检查记录，无法判断各设备是否连通。</p>{% endif %}
+  {% if check.links %}<h3>网络与串口检查</h3><div class="scroll-table"><table>
+    <thead><tr><th>类型 / 名称</th><th>接口 / 目标</th><th>检查要求</th><th style="width:16%">结果</th><th>说明</th></tr></thead>
+    <tbody>{% for link in check.links %}<tr><td>{{ link.kind }} · {{ link.name }}</td><td><code>{{ link.interface }}</code>{% if link.topic %}<br><small>ROS 2 · {{ link.topic }}<br>{{ link.diagnostic_name or '' }}</small>{% endif %}</td><td>{{ link.expected }}</td><td>{{ badge(link.result) }}</td><td>{{ link.reason }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}<p class="muted">本次快照未记录网络／串口检查结果。</p>{% endif %}
+{% endmacro %}
+  <div class="eyebrow">EXPERIMENT 01 · {{ '结果预览 / 未提交草稿' if draft else '已提交 / 冻结证据报告' }}</div>
+  <h1>实验一｜传感器安装启动试验报告</h1>
+  <p class="report-subtitle">安装检查、设备通信与数据采集结果</p>
+  {% if draft %}<p class="notice">这是实验结果预览，尚未提交。内容来自本实验已保存的检查、采集与答案，不代表实时设备状态。执行检查后重新打开可更新结果；预览不会执行检查或提交实验。</p>
+  {% else %}<p class="notice frozen">本报告使用提交 #{{ submission_id }} 冻结的实测证据。设备当前状态和后续配置变更不会改写本次结果；教师复核保留自动分与报告历史版本。</p>{% endif %}
+  <table>
+    <tr><th style="width:15%">学生 / 学号</th><td>{{ student.name }} / {{ student.student_no }}</td><th style="width:15%">班级</th><td>{{ student.class_name or '未记录' }}</td></tr>
+    <tr><th>实验记录</th><td>#{{ session.id }}</td><th>车辆</th><td>{{ vehicle.name or vehicle.code or '未记录' }}</td></tr>
+    <tr><th>{{ '预览生成时间' if draft else '提交时间' }}</th><td colspan="3">{{ (previewed_at if draft else submitted_at)|report_time }}（北京时间）</td></tr>
+  </table>
+
+  <h2>一、实验结果总览</h2>
+  <p class="section-lead">结果取自<strong>{{ exp01.summary.title }}</strong>，检查时间 {{ exp01.summary.checked_at }}。预留通道不计入必需设备完成率。</p>
+  <div class="result-strip">
+    <div><span>必需设备在线</span><strong>{{ exp01.summary.required_online }} / {{ exp01.summary.required_total }}</strong></div>
+    <div><span>全部已接入设备</span><strong>{{ exp01.summary.online }}</strong></div>
+    <div><span>通信检查</span><strong class="status-value">{{ badge(exp01.summary.result) }}</strong></div>
+    <div><span>数据采集</span><strong class="status-value">{{ badge(exp01.capture.result) }}</strong></div>
+  </div>
+  {% if exp01.problems %}<div class="issue-summary"><h3>需要处理</h3><ul class="problems">{% for issue in exp01.problems %}<li>{{ issue }}</li>{% endfor %}</ul></div>
+  {% else %}<p>已保存的通信和采集验证未发现未完成或异常项。具体测量值及评分依据见下文。</p>{% endif %}
+  <p class="muted">“已连通”表示检查时持续收到有效数据；“未知”表示证据不足。安装勾选只记录人工观察，实际连通结果以后台采集与 ROS 2 检查为准。</p>
+  <table><thead><tr><th>实验步骤</th><th style="width:18%">完成状态</th><th>完成时间</th><th style="width:12%">证据 ID</th></tr></thead>
+  <tbody>{% for item in exp01.steps %}<tr><td>{{ item.name }}</td><td>{{ badge(item.result) }}</td><td>{{ item.time }}</td><td>{{ item.evidence_id or '无' }}</td></tr>{% endfor %}</tbody></table>
+
+  <h2>二、传感器通信实测</h2>
+  {% if not exp01.has_connectivity %}<p class="notice">尚无独立通信检查记录。{% if exp01.observed.evidence_id %}下表仅为安装检查时保存的通信快照，不能替代通信检查步骤。{% else %}请在实验页面执行通信检查。{% endif %}</p>{% endif %}
+  <h3>{{ exp01.observed.title }}</h3>
+  {{ sensor_table(exp01.observed) }}
+  {% if exp01.final %}<h3>提交前复检结果</h3><p class="muted">下表独立记录提交时的设备状态。通信检查的测量与扣分依据仍保留在上表及评分明细中。</p>{{ sensor_table(exp01.final) }}{% endif %}
+
+  <h2>三、安装检查结果</h2>
+  <p>后台检查：{{ badge(exp01.installation.result) }} · 证据 #{{ exp01.installation.evidence_id or '无' }} · {{ exp01.installation.time }}</p>
+  {% if exp01.installation.manual %}<table><thead><tr><th>安装观察项</th><th style="width:24%">学生确认</th></tr></thead><tbody>
+    {% for item in exp01.installation.manual %}<tr><td>{{ item.name }}</td><td>{{ '已确认' if item.confirmed is sameas true else '未确认' if item.confirmed is sameas false else '未记录' }}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<p class="empty">尚无安装观察记录。</p>{% endif %}
+
+  <h2>四、数据采集与逐路验证</h2>
+  {% if exp01.capture.exists %}
+  <table><tr><th>数据集</th><td colspan="3">{{ exp01.capture.dataset_name }} · 采集 #{{ exp01.capture.id }}</td></tr>
+    <tr><th>请求 / 实际时长</th><td>{{ exp01.capture.requested }} / {{ exp01.capture.actual }} s</td><th>数据量</th><td>{{ exp01.capture.size }} bytes</td></tr>
+    <tr><th>服务端验证</th><td colspan="3">{{ badge(exp01.capture.result) }}</td></tr></table>
+  {% if exp01.capture.selection %}<p>本次选择：{% for source in exp01.capture.selection %}{{ source.name }}{{ '、' if not loop.last else '' }}{% endfor %}。仅按此次勾选范围验收。</p>
+  {% if exp01.capture.unselected %}<p class="muted">本次未采集：{{ exp01.capture.unselected|join('、') }}。</p>{% endif %}
+  <p class="muted">相机时间由采集管线 PTS 映射到主机 ROS 时间，属于软件采集时间。</p>
+  {% if exp01.capture.window %}<p class="muted">录制窗口（ROS 纳秒）：{{ exp01.capture.window.start_ros_ns }} — {{ exp01.capture.window.end_ros_ns }}。预热不计入录制时长。</p>{% endif %}{% endif %}
+  <table><thead><tr><th>验证项目</th><th style="width:20%">结果</th><th>依据</th></tr></thead><tbody>
+    {% for check in exp01.capture.checks %}<tr><td>{{ check.name }}</td><td>{{ badge(check.result) }}</td><td>{{ check.detail }}</td></tr>{% else %}<tr><td colspan="3">尚无完整的服务端验证记录。</td></tr>{% endfor %}
+  </tbody></table>
+  <div class="scroll-table"><table><thead><tr><th style="width:18%">传感器</th><th style="width:29%">Topic</th><th>实录 / 最低<br>消息数</th><th>样本有效性</th><th>结果与原因</th></tr></thead><tbody>
+    {% for item in exp01.capture.topics %}<tr><td>{{ item.name }}{% if exp01.capture.selection %}<small>{{ item.image }}</small>{% endif %}</td><td><code>{{ item.topic }}</code></td><td>{{ item.messages }} / {{ item.required }}{% if exp01.capture.selection %}<small>实测 {{ item.fps }} / 目标 {{ item.target_hz }} Hz</small>{% endif %}</td><td>{{ badge(item.sample) }}</td><td>{{ badge(item.result) }}<small>{{ item.reason }}</small></td></tr>{% else %}<tr><td colspan="5">没有逐路消息验证记录，不能推断各传感器已成功录入。</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if exp01.capture.hashes %}<h3>采集材料校验</h3><table><thead><tr><th style="width:30%">文件</th><th>SHA-256</th></tr></thead><tbody>{% for name, digest in exp01.capture.hashes.items() %}<tr><td>{{ name }}</td><td class="hash">{{ digest }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  {% else %}<p class="empty">尚未保存数据采集记录。</p>{% endif %}
+
+  <h2>五、检查过程记录</h2>
+  <table><thead><tr><th style="width:12%">证据 ID</th><th>检查时间</th><th>检查类型</th><th>当次结果</th></tr></thead><tbody>
+  {% for item in exp01.history %}<tr><td>{{ item.id }}</td><td>{{ item.time }}</td><td>{{ item.kind }}</td><td>{{ badge(item.result) }}</td></tr>{% else %}<tr><td colspan="4">尚未保存检查记录。</td></tr>{% endfor %}
+  </tbody></table>
+
+  <h2>六、学生分析与结论</h2>
+  {% for answer in exp01.answers %}<h3>{{ loop.index }}. {{ answer.prompt }}</h3><p class="answer">{{ answer.text }}</p>{% else %}<p class="empty">尚未填写分析与结论。</p>{% endfor %}
+
+  <h2>七、评分与教师复核</h2>
+  <table><thead><tr><th style="width:18%">评分项目</th><th style="width:15%">得分 / 满分</th><th>评分依据</th><th style="width:13%">证据 ID</th></tr></thead><tbody>
+    {% for item in exp01.score_items %}<tr><td>{{ item.name }}</td><td>{{ item.score }} / {{ item.max_score }}</td><td>{{ item.reason_display }}</td><td>{{ item.get('evidence_ids', [])|join(', ') or '—' }}</td></tr>{% endfor %}
+    <tr class="score-total"><th>{{ '当前自动分' if draft else '原始自动分' }}</th><td><strong>{{ score.total }} / {{ score.max_score }}</strong></td><th>最终成绩</th><td><strong>{{ '提交后确定' if draft else score.final }}</strong></td></tr>
+  </tbody></table>
+  <p>教师评语：{{ teacher_comment or '尚未复核' }}</p><p>调整原因：{{ adjustment_reason or '无调整' }}</p>
+
+  <h2>八、证据索引</h2>
+  <table><thead><tr><th style="width:8%">ID</th><th style="width:27%">类型 / 来源</th><th>SHA-256</th></tr></thead><tbody>
+    {% for item in exp01.evidence_index %}<tr><td>{{ item.id }}</td><td><code>{{ item.type }}</code><small>{{ item.source }}</small></td><td class="hash">{{ item.sha256 }}</td></tr>{% else %}<tr><td colspan="3">尚无证据。</td></tr>{% endfor %}
+  </tbody></table>
+  {% if not draft %}<p class="muted">提交快照 SHA-256：<span class="hash">{{ snapshot_sha256 }}</span></p>{% endif %}
+  {% if not exp01.has_definition %}<p class="muted">历史记录未保存完整课程描述，本报告仅使用原提交证据中的设备与阈值；缺失项显示为未记录。</p>{% endif %}
+</main></body></html>

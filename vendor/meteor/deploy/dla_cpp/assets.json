@@ -1,0 +1,10 @@
+{
+  "version": "3.0.0",
+  "engine_origin": "Unchanged validated DLA pipeline v2 engines",
+  "files": [
+    {"name":"backbone_b4_dla_int8.engine","sha256":"ca78f1d539ffda0735bd051cdc8b098aefe8e9fa2e71fdd02ecdc0db00fe113f"},
+    {"name":"gpu_tail_int8.engine","sha256":"4bc95692143303ad17f29d46a9e74060236f8a5d471605f21ad8cc5c381b02c4"},
+    {"name":"libdla_normalize.so","sha256":"3e3278e7e6e911fc55aafc74f80ce376faa97190f2bb89c9ce6ffcc75cca3de9"},
+    {"name":"libmeteor_lift.so","sha256":"cbe4c554b43f9275bbe7637193691b29610654c74a8e7fb616c21f74b9178745"}
+  ]
+}

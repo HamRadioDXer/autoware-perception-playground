@@ -1,0 +1,21 @@
+[Unit]
+Description=Teaching EXP04 camera preview (independent from EXP01)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=teaching
+Group=teaching
+WorkingDirectory=/opt/autonomous_teaching_platform
+EnvironmentFile=/opt/autonomous_teaching_platform/.env
+Environment=APP_BACKEND_PYTHON=/opt/autonomous_teaching_platform/.venv/bin/python
+ExecStart=/bin/bash /opt/autonomous_teaching_platform/scripts/start_calibration_preview.sh
+Restart=on-failure
+RestartSec=3
+KillMode=control-group
+TimeoutStopSec=15
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

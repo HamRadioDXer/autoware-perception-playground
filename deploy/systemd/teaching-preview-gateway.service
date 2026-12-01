@@ -1,0 +1,24 @@
+[Unit]
+Description=Autonomous teaching low-rate camera preview gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=teaching
+Group=teaching
+Environment=ROS_DOMAIN_ID=0
+Environment=ROS_LOCALHOST_ONLY=1
+Environment=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+Environment=ROS_LOG_DIR=/tmp/autonomous_teaching_platform/ros-log
+ExecStart=/bin/bash -lc 'source /opt/ros/humble/setup.bash && source /opt/autonomous_teaching_platform/ros2_ws/install/setup.bash && exec ros2 run teaching_preview_gateway teaching_preview_gateway_node --ros-args --params-file /opt/autonomous_teaching_platform/ros2_ws/src/teaching_preview_gateway/config/previews.yaml'
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=false
+ReadWritePaths=/tmp/autonomous_teaching_platform/previews
+
+[Install]
+WantedBy=multi-user.target

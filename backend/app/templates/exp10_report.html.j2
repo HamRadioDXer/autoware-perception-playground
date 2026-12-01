@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>EXP10 METEOR 实验报告</title>
+<style>
+@page { size:A4; margin:15mm 17mm 18mm;
+  @bottom-left { content:"EXP10 · METEOR 实验报告"; font-family:"Noto Sans CJK SC",sans-serif; font-size:8pt; color:#647b8d; }
+  @bottom-right { content:"第 " counter(page) " / " counter(pages) " 页"; font-family:"Noto Sans CJK SC",sans-serif; font-size:8pt; color:#647b8d; }
+}
+body { font-family:"Noto Sans CJK SC","DejaVu Sans",sans-serif; color:#19324c; font-size:10pt; line-height:1.5; overflow-wrap:anywhere; }
+@media screen { body { max-width:176mm; margin:24px auto; padding:0 20px; } }
+h1 { font-size:21pt; line-height:1.3; border-bottom:3px solid #336e91; padding-bottom:8pt; margin:12pt 0 8pt; }
+h2 { break-after:avoid; font-size:14pt; line-height:1.4; margin:16pt 0 8pt; }
+h3 { break-after:avoid; font-size:11pt; margin:8pt 0 5pt; }
+p { margin:5pt 0; orphans:3; widows:3; }
+table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:9pt; }
+td,th { padding:4pt 6pt; text-align:left; vertical-align:top; border-bottom:1px solid #d9e5ed; overflow-wrap:anywhere; }
+th { background:#eaf3f8; font-weight:600; }
+thead { display:table-header-group; }
+tr,.item { break-inside:avoid; }
+small,footer,.muted { font-size:8pt; overflow-wrap:anywhere; color:#5b7389; }
+.notice { padding:8pt 10pt; background:#edf5f9; font-size:9pt; }
+.material-identity { margin:5pt 0; }
+.run-table { margin:6pt 0 9pt; }
+.run-table td,.run-table th { padding:3pt 6pt; }
+.run-table th:first-child { width:24%; }
+.run-table .identity td { font-size:7.5pt; }
+.run-note { font-size:8pt; line-height:1.35; color:#5b7389; margin:4pt 0; }
+.representative-section,.comparison-section { break-before:page; }
+.section-title { margin-top:0; }
+.frame-note { font-size:9pt; margin:4pt 0 8pt; }
+.image-pair { width:100%; table-layout:fixed; border-collapse:collapse; margin:0 0 9pt; }
+.image-pair td { box-sizing:border-box; width:50%; padding:0; border:0; vertical-align:top; }
+.image-pair td:first-child { padding-right:6pt; }
+.image-pair td:last-child { padding-left:6pt; }
+.image-title { font-size:9pt; font-weight:600; margin:0 0 4pt; }
+.image-pair img { display:block; width:100%; height:128pt; object-fit:contain; }
+.image-pair.spatial img { height:216pt; }
+.image-pair.occupancy img { height:150pt; }
+.comparison-intro { margin-bottom:7pt; }
+.comparison-intro p { font-size:9pt; }
+.comparison-meta { font-size:8.5pt; margin:6pt 0 9pt; }
+.comparison-meta th:first-child { width:26%; }
+.comparison-meta td,.comparison-meta th { padding:3pt 5pt; }
+.comparison-image { margin-bottom:7pt; }
+.comparison-image img { height:120pt; }
+.comparison-image.spatial img { height:216pt; }
+.comparison-image.occupancy img { height:125pt; }
+.score-table col:first-child { width:20%; }
+.score-table col:nth-child(2) { width:13%; }
+.score-table col:nth-child(3) { width:67%; }
+.score-table td { vertical-align:middle; }
+.score-table .score-value { white-space:nowrap; }
+.answer { margin:5pt 0 8pt; font-size:9pt; }
+.answer p { margin:2pt 0 0; }
+.review { margin-top:12pt; border-top:1px solid #d9e5ed; padding-top:7pt; }
+.review h2 { font-size:11pt; margin:0 0 4pt; }
+.review p { font-size:9pt; margin:3pt 0; }
+footer { margin-top:7pt; line-height:1.45; }
+</style></head><body>
+{% include "teaching_context.html.j2" %}
+<h1>EXP10 · METEOR BEV 多任务感知</h1>
+<p>{{ student.name }} · {{ student.student_no }} · 实验 #{{ session.id }} · {{ submitted_at|report_time }}</p>
+<p>自动成绩 <strong>{{ score.total }} / 100</strong> · 复核后成绩 {{ score.final }} / 100 · {{ '通过' if meteor.acceptance.passed else '未通过' }}</p>
+<p class="notice">本实验为 Orin 离线模型推理。成绩依据后端核验的完整运行、阈值与真实输入遮挡对比及五道理解题。检测数量与运行完成不代表感知准确率；本报告不宣称完成在线实车验证。</p>
+
+<h2>1. 冻结模型与课程材料</h2>
+<p>课程版本 {{ meteor.course.version }} · {{ meteor.dataset.frame_count }} 帧</p>
+<p class="material-identity"><small>模型 {{ meteor.model.id }} · SHA256 {{ meteor.model.sha256 }}<br>数据 SHA256 {{ meteor.dataset.sha256 }}</small></p>
+<p>模型语义版本 {{ meteor.model.manifest.semantic_contract_version }} · 模型名称 {{ meteor.model.manifest.name }}</p>
+<p>参数：二维阈值 {{ meteor.parameters['values'].det2d }}；车辆阈值 {{ meteor.parameters['values'].vehicle }}；行人与骑行者阈值 {{ meteor.parameters['values'].vru }}。</p>
+
+<h2>2. 完整运行</h2>
+{% set metric_labels=['实际模型推理速度','平均单帧模型推理时延','主机 CPU 平均占用','主机内存峰值','主机最高温度','实际模型推理帧数','复用原始输出帧数'] %}
+{% for group in meteor.runs|batch(3) %}
+<table class="run-table"><thead><tr><th>运行指标</th>{% for r in group %}<th>{{ r.mode_label }}</th>{% endfor %}</tr></thead><tbody>
+<tr><th>完整帧数</th>{% for r in group %}<td>{{ r.frame_ids|length }} 帧</td>{% endfor %}</tr>
+<tr><th>阈值<small><br>二维 / 车辆 / 行人与骑行者</small></th>{% for r in group %}<td>{{ r.threshold_compact }}</td>{% endfor %}</tr>
+<tr><th>输入遮挡</th>{% for r in group %}<td>{{ r.mask_label }}</td>{% endfor %}</tr>
+<tr><th>完整任务耗时</th>{% for r in group %}<td>{{ r.elapsed_display }}</td>{% endfor %}</tr>
+{% for label in metric_labels %}<tr><th>{{ label }}</th>{% for r in group %}<td>{{ r.metric_values.get(label, '复用已保存输出' if r.metric_values.get('执行方式') else '暂无记录') }}</td>{% endfor %}</tr>{% endfor %}
+<tr class="identity"><th>运行编号</th>{% for r in group %}<td>{{ r.id }}</td>{% endfor %}</tr>
+</tbody></table>
+{% for r in group %}{% if r.metric_values.get('执行方式') %}<p class="run-note">{{ r.mode_label }}：{{ r.metric_values['执行方式'] }}。</p>{% endif %}{% endfor %}
+{% endfor %}
+<p class="run-note">资源数据为整台主机在运行期间的观测值，不代表模型进程独占资源。完整任务耗时包含加载、处理与结果保存。</p>
+
+<section class="representative-section">
+<h2 class="section-title">代表帧 {{ meteor.representative_frame.frame_id }} · 六路相机与空间结果</h2>
+<p class="frame-note">交通灯：{{ meteor.representative_frame.traffic_display }}。{% for label,value in meteor.representative_frame.metric_rows %}{{ label }} {{ value }}{% if not loop.last %}；{% endif %}{% endfor %}。</p>
+{% for pair in meteor.representatives|batch(2) %}
+<table class="image-pair {{ 'spatial' if loop.last else '' }}"><tbody><tr>{% for f in pair %}<td><div class="image-title">{{ f.title }}</div><img src="{{ f.image }}" alt="代表帧 {{ f.frame_id }} · {{ f.title }}"></td>{% endfor %}</tr></tbody></table>
+{% endfor %}
+</section>
+
+{% for c in meteor.comparisons %}
+<section class="comparison-section">
+<div class="comparison-intro item">
+<h2 class="section-title">3.{{ loop.index }} {{ '阈值对比' if c.kind=='threshold' else '实际遮挡对比' }} · 帧 {{ c.frame_id }}</h2>
+<small>A {{ c.run_a }} → B {{ c.run_b }} · {{ c.mask_label }}</small>
+<p>{{ c.observation }}</p>
+</div>
+<table class="comparison-meta"><thead><tr><th>同帧对比</th><th>A · 默认推理</th><th>B · {{ '阈值调整' if c.kind=='threshold' else '实际遮挡' }}</th></tr></thead><tbody>
+<tr><th>阈值<small><br>二维 / 车辆 / 行人与骑行者</small></th>{% for v in c.views %}<td>{{ v.threshold_compact }}</td>{% endfor %}</tr>
+<tr><th>输入遮挡</th>{% for v in c.views %}<td>{{ v.mask_label }}</td>{% endfor %}</tr>
+<tr><th>交通灯</th>{% for v in c.views %}<td>{{ v.traffic_display }}</td>{% endfor %}</tr>
+{% for label in ['实际模型推理时延','结果绘制时延'] %}<tr><th>{{ label }}</th>{% for v in c.views %}<td>{{ v.metric_values[label] }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table>
+{% if c.views %}{% for f in c.views[0].images %}{% set image_index=loop.index0 %}
+<table class="image-pair comparison-image {{ 'spatial' if image_index==1 else 'occupancy' if image_index==2 else '' }}"><tbody><tr>
+{% for v in c.views %}{% set image=v.images[image_index] %}<td><div class="image-title">{{ 'A' if loop.first else 'B' }} · {{ image.title }}</div><img src="{{ image.image }}" alt="{{ 'A 默认推理' if loop.first else 'B 变更结果' }} · 帧 {{ image.frame_id }} · {{ image.title }}"></td>{% endfor %}
+</tr></tbody></table>
+{% endfor %}{% endif %}
+</section>
+{% endfor %}
+
+<h2>4. 评分证据</h2>
+<table class="score-table"><colgroup><col><col><col></colgroup><thead><tr><th>项目</th><th>分数</th><th>原因</th></tr></thead><tbody>
+{% for item in score['items'] %}<tr><td>{{ item.name }}</td><td class="score-value">{{ item.score }} / {{ item.max_score }}</td><td>{{ item.reason }}{% if item.evidence_ids %}<br><small>证据 {{ item.evidence_ids|join(', ') }}</small>{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+<h2>5. 实验理解</h2>
+{% for a in answers %}{% set q=meteor.course.answers|selectattr('id','equalto',a.question_id)|first %}
+<div class="answer item"><strong>{{ loop.index }}. {{ q.prompt if q else a.question_id }}</strong><p>{% if q %}{% set o=q.options|selectattr('id','equalto',a.answer_text)|first %}{{ o.label if o else a.answer_text }}{% else %}{{ a.answer_text }}{% endif %}</p></div>
+{% endfor %}
+<div class="review">
+<h2>6. 教师复核</h2><p>{{ teacher_comment or '尚无教师意见' }}</p><p>调分理由：{{ adjustment_reason or '未调分' }}</p>
+<footer>提交 #{{ submission_id }} · 快照 SHA256 {{ snapshot_sha256 }}<br>报告从提交时冻结快照生成；后续修改模型、参数或课程不会修改本次材料。</footer>
+</div>
+</body></html>

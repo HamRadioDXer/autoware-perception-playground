@@ -1,0 +1,99 @@
+experiment_code: EXP05
+title: 激光雷达与相机标定试验
+version: exp05-2026.09-offline-v1
+total_score: 100
+model: pinhole-radtan
+resolution: [1920, 1080]
+acceptance_mode: offline_bag
+live_capture_enabled: false
+board:
+  marker_size: 0.20
+  delta_width_qr_center: 0.55
+  delta_height_qr_center: 0.35
+  delta_width_circles: 0.50
+  delta_height_circles: 0.40
+  circle_radius: 0.12
+  annulus_half_width: 0.025
+  board_width: 1.40
+  board_height: 1.00
+  board_roi_margin: 0.08
+  board_roi_depth: 0.12
+  auto_roi_voxel_leaf: 0.01
+  annulus_voxel_leaf: 0.005
+marker_dictionary: DICT_6X6_250
+marker_ids: [1, 2, 4, 3]
+min_markers: 3
+pass_score: 80
+max_dataset_bytes: 4294967296
+max_capture_sec: 30
+default_capture_sec: 10
+camera_capture_hz: 5
+capture_no_data_timeout_sec: 5
+min_capture_sec: 2
+min_free_bytes: 536870912
+max_scene_points: 8000000
+max_scene_sec: 30
+min_pose_translation_m: 0.20
+min_pose_angle_deg: 10
+max_motion_translation_m: 0.02
+max_motion_angle_deg: 2
+thresholds:
+  geometry_rms_mm: {excellent: 20, pass: 40}
+  geometry_max_mm: {excellent: 30, pass: 60}
+  training_rms_mm: {excellent: 15, pass: 30}
+  validation_rms_mm: {excellent: 20, pass: 30}
+  validation_max_mm: {excellent: 40, pass: 60}
+weights: {camera: 4, board: 6, scenes: 10, train_geometry: 5, validation_geometry: 5, pose: 10, artifacts: 5, training_rms_mm: 15, validation_rms_mm: 20, validation_max_mm: 10, questions: 10}
+steps:
+  - {code: configure, title: 参数确认}
+  - {code: data, title: 两组数据准备}
+  - {code: validate, title: 标定与独立验收}
+  - {code: submit, title: 答题提交}
+rigs:
+  - id: camera4_livox
+    name: Camera4 与 Livox 教学套件
+    camera_id: camera4
+    camera_topic: /camera4/image_raw
+    camera_msg_type: sensor_msgs/msg/Image
+    lidar_id: lidar_main
+    lidar_topic: /livox/lidar
+    lidar_msg_type: livox_ros_driver2/msg/CustomMsg
+    camera_frame: camera4_optical
+    lidar_frame: livox_frame
+    lidar_camera_yaw_deg: 110.0
+    intrinsics: {fx: 1351.54444827, fy: 1350.00416634, cx: 992.08298798, cy: 512.06733538, k1: -0.39458988, k2: 0.1219866, p1: 0.00057273, p2: 0.00120671}
+answers:
+  - id: intrinsics_extrinsics
+    prompt: 本实验求得的外参描述什么？
+    required: true
+    kind: choice
+    options: [{id: a, label: 相机焦距和畸变}, {id: b, label: 雷达坐标到相机光学坐标的刚体变换}, {id: c, label: 图像曝光参数}]
+    correct: b
+  - id: transform_direction
+    prompt: 对于 p_camera = R × p_lidar + t，t 的单位是什么？
+    required: true
+    kind: choice
+    options: [{id: a, label: 像素}, {id: b, label: 角度}, {id: c, label: 米}]
+    correct: c
+  - id: stationary
+    prompt: 为什么每个场景采集时都要保持标定板和传感器静止？
+    required: true
+    kind: choice
+    options: [{id: a, label: 防止不同时刻的点云累积成不同板位}, {id: b, label: 减小图像文件尺寸}, {id: c, label: 避免保存内参}]
+    correct: a
+  - id: projection
+    prompt: 手动调整外参后，点云投影看起来更好，是否就能证明标定合格？
+    required: true
+    kind: choice
+    options: [{id: a, label: 能，视觉效果就是精确误差}, {id: b, label: 不能，还需要独立数据和量化误差}, {id: c, label: 能，只要颜色一致}]
+    correct: b
+  - id: holdout
+    prompt: 独立验证场景应当如何使用？
+    required: true
+    kind: choice
+    options: [{id: a, label: 和求解场景一起拟合外参}, {id: b, label: 按误差重新排列圆心}, {id: c, label: 固定外参和内参，只检测并计算残差}]
+    correct: c
+  - id: analysis
+    prompt: 对照检测图、投影图和验证误差，说明本次不足及下一次补采方案；可补充手动调节观察。
+    required: false
+    kind: text

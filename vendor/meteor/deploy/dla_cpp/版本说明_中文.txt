@@ -1,0 +1,121 @@
+METEOR Orin 双 DLA INT8 C++ v3.0
+
+本版将已验证的 DLA v2 数据集运行链路迁移到 C++17。数据读取、RGB CHW
+排布、DLA0/DLA1 工作线程、GPU 双缓冲与 CUDA Graph、原始张量读写、结果
+解码、中文界面渲染均由 C++ 实现。视频编码和完整解码校验分别调用原生
+FFmpeg/ffprobe。运行过程不启动 Python，也不需要 Python 虚拟环境。
+
+一、直接启动
+
+板上路径：/home/jetson/meteor
+
+先检查：
+/home/jetson/meteor/out/dla_cpp_v3/bin/meteor_dla check
+
+跑完整 147 帧并输出中文视频：
+/home/jetson/meteor/out/dla_cpp_v3/bin/meteor_dla video
+
+只推理、解码和保存结果：
+/home/jetson/meteor/out/dla_cpp_v3/bin/meteor_dla test
+
+原来的 bash /home/jetson/meteor/run_dla.sh [check|test|video] 入口也指向该
+C++ 可执行文件。默认不带参数执行 video。Shell 入口只负责 exec，可以直接
+使用上面的可执行文件命令，完全绕过脚本。
+
+程序跟随设备当前功率模式，不修改 nvpmodel 或频率。MAXN、40W 等模式均
+使用相同入口。本次发布验收在 MAXN 下完成，不把该成绩套用到其他模式。
+
+二、产物
+
+每次 test/video 在 /home/jetson/meteor/out/dla_cpp_<时间>/ 下新建目录：
+  result.json             推理 FPS、单帧延迟、CPU 时间、DLA 中断、引擎信息
+  timing.json             逐帧调度与延迟
+  tegrastats.log          推理阶段整机监测
+  decoded_results.jsonl   自车三条候选路径、得分、转向/加速度/刹车预测，
+                          目标位置/形状/朝向/静止状态/选中未来轨迹
+  predictions/0000.npz    全部 19 个原始张量，保留 FP16/UINT8 字节
+  video/*.mp4            1920x1080 H.264，左上角“智能网联团队”
+  video/verification.json 视频帧数、格式、SHA256、编码渲染耗时
+
+当前批量测试一次保存约 5.4 GB 预测，要求至少 7 GiB 可用磁盘、8 GiB 可用
+内存。批量保存用于回归验证；GPU/DLA 执行本身是两个缓冲槽，并非需要
+为每次在线推理保留 147 帧历史。
+
+模型 19 输出：lane、depth、seg2d、hm、reg、hm2d_s0/s1/s2、reg2d_s0/s1/s2、
+ego、occ、traj、stationary、tl、risk、lane_logit、depth_mean。
+
+FP16 输出在 C++ 解码/渲染时显式转换成 FP32；不会把 half 指针当 float
+指针读取。原始 NPZ 保存值和一致性比较均在转换之前进行。
+
+三、计时与验证
+
+推理 FPS 包含：预解码输入的 CPU 拷贝、H2D、CUDA 归一化、双 DLA、GPU
+后段、全部 19 输出 D2H，以及结果复制到内存。
+不包含：JPEG 解码、引擎初始化、预分配、校验、落盘、结果解码、绘图、编码。
+单帧延迟从允许输入进入流水线开始，到输出可读为止；不含采集与准入前等待。
+视频按 10 FPS 播放；147 帧视频长度 14.7 秒，播放帧率不等于推理 FPS。
+视频界面由已有 C++ 绘图器与本版 OCC/中文标题实现，视觉后处理不承诺逐像素
+复现旧绘图器。全部原始网络输出另行严格比较。
+
+需要逐字节对比旧版参考时：
+/home/jetson/meteor/out/dla_cpp_v3/bin/meteor_dla test \
+  --reference /home/jetson/meteor/out/dla_manual_20261123T054842169910604Z/capture
+
+不传 --reference 时仍检查输出有限值，但一致性字段是 null，表示本轮未进行
+参考比较，不冒充通过精度检查。传入参考后任何输出不一致都会返回失败。
+
+四、编译
+
+cmake -S /home/jetson/meteor/deploy/dla_cpp \
+  -B /home/jetson/meteor/deploy/dla_cpp/build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/home/jetson/meteor/out/dla_cpp_v3
+cmake --build /home/jetson/meteor/deploy/dla_cpp/build -j4
+cmake --install /home/jetson/meteor/deploy/dla_cpp/build
+
+依赖：aarch64 Jetson Linux、TensorRT 10.3、CUDA 12.6、OpenCV（含 freetype）、
+OpenSSL、zlib、nlohmann-json、FFmpeg/ffprobe、nvpmodel、tegrastats。
+发布包带 C++ 源码、已编译可执行文件、两个原始引擎、CUDA 插件和中文字体。
+引擎与上一版相同，未重新量化或修改模型结构。assets.json 校验引擎与插件。
+CUDA 插件源代码随包保存，但通常不需要重新编译它们。
+
+五、边界
+
+本版交付范围是当前 147 帧数据集上的完整原生 C++ 运行链路；不是已完成
+GMSL 实车接入、Autoware 消息桥和底盘控制验收。网络仍计算全部 19 个输出。
+不因为已经有 ego 轨迹输出就直接发送车辆执行命令。
+当前 lift 引擎内置数据集相机标定。更换标定时程序拒绝混用旧表，需要更新
+几何表并重建对应引擎。本版继续使用上一版已经验证的引擎。
+TensorRT 重启后的跨设备提示可能仍出现；本版以引擎 SHA256 和全部输出
+数值一致性验证实际执行情况，未为隐藏日志而改动引擎。
+
+原项目中的训练、导出工具和旧版文件可以保留作历史资料；当前默认运行
+入口及本版原生部署包不依赖这些 Python 文件。
+
+六、本次 147 帧验收记录
+
+设备：Jetson AGX Orin，当前 MAXN；TensorRT 10.3 / CUDA 12.6。
+输入：8 路 768x432 图像；完整 147 帧；两个 DLA + GPU 后段。
+推理吞吐：14.4883 FPS，147 帧推理窗口 10.1461 秒。
+平均完成间隔：69.0212 ms；单帧延迟中位数 85.9603 ms，P95 87.1879 ms。
+DLA0 / DLA1：推理窗口内各增加 147 次中断。
+原始数值：147 × 19 = 2793 个张量与已验证旧版逐字节完全一致；无 NaN/Inf。
+进程 CPU：推理窗口内累计使用 1.0705 CPU 秒，约占一个核 10.55%，
+或 12 核总容量的 0.879%；不含解码、写盘和绘图阶段。
+推理性能与旧版约 14.63 FPS 属于相近水平；本次完成的是原生 C++ 迁移，
+并未通过删减输出或改变量化引擎获得性能数字。
+详细证据见发布包 validation/ 下的 result.json、timing.json 和视频校验文件。
+
+七、从发布包启动
+
+解压后进入包内 meteor 目录，运行：
+./run_dla.sh check
+./run_dla.sh video
+
+也可以直接运行二进制并显式指定新的根目录：
+./out/dla_cpp_v3/bin/meteor_dla video --root "$PWD"
+
+包内保留本次视频、日志和 147 帧输入，不重复打包约 5.4 GB 的原始预测。
+重新执行 test/video 会生成新的全部原始预测与结构化解码结果。
+随包提供引擎、插件、字体和原生程序；CUDA/TensorRT/OpenCV 等系统动态库
+依赖本机已安装环境，并非可直接运行于任意 JetPack 或其他设备的静态程序。
+备份原入口：run_dla_python_v2_before_cpp_v3.sh；它仅留在原项目，未收入新包。

@@ -1,0 +1,60 @@
+{
+  "input_kind": "replay",
+  "calibration_sha256": "759bd3403046cc3e681c20d9233331967d719bf63de471dbab2f30224e22a990",
+  "manifest": "/home/jetson/meteor/data/valday/Pct6CqsV_2026-01-23T15-26-01+0900_142/manifest.json",
+  "max_age_ms": 100,
+  "group_skew_ms": 2,
+  "inter_group_max_ms": 40,
+  "speed_max_age_ms": 200,
+  "default_speed_mps": 0,
+  "slots": {
+    "CAM_FRONT_WIDE": {
+      "shm": "/meteor_dla_replay_CAM_FRONT_WIDE",
+      "source": "replay",
+      "group": "A",
+      "absent": false
+    },
+    "CAM_FRONT_LEFT": {
+      "shm": "/meteor_dla_replay_CAM_FRONT_LEFT",
+      "source": "replay",
+      "group": "A",
+      "absent": false
+    },
+    "CAM_FRONT_RIGHT": {
+      "shm": "/meteor_dla_replay_CAM_FRONT_RIGHT",
+      "source": "replay",
+      "group": "A",
+      "absent": false
+    },
+    "CAM_BACK_WIDE": {
+      "shm": "/meteor_dla_replay_CAM_BACK_WIDE",
+      "source": "replay",
+      "group": "A",
+      "absent": false
+    },
+    "CAM_BACK_LEFT": {
+      "shm": "/meteor_dla_replay_CAM_BACK_LEFT",
+      "source": "replay",
+      "group": "A",
+      "absent": false
+    },
+    "CAM_BACK_RIGHT": {
+      "shm": "/meteor_dla_replay_CAM_BACK_RIGHT",
+      "source": "replay",
+      "group": "A",
+      "absent": false
+    },
+    "CAM_FRONT_NARROW": {
+      "shm": "/meteor_dla_replay_CAM_FRONT_NARROW",
+      "source": "replay",
+      "group": "A",
+      "absent": false
+    },
+    "CAM_BACK_NARROW": {
+      "shm": "/meteor_dla_replay_CAM_BACK_NARROW",
+      "source": "replay",
+      "group": "A",
+      "absent": false
+    }
+  }
+}

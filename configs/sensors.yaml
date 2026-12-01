@@ -1,0 +1,8 @@
+schema_version: 1
+status_topic: /teaching/diagnostics/sensors
+connectivity_service: /teaching/run_connectivity_check
+time_sync_service: /teaching/run_time_sync_check
+agent_snapshot_path: /tmp/teaching_sensor_agent/status.json
+unknown_is_online: false
+can_write_enabled: false
+

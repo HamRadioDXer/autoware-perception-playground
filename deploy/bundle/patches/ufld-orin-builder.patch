@@ -1,0 +1,113 @@
+--- a/vendor/ufld/src/engine_builder.cpp
++++ b/vendor/ufld/src/engine_builder.cpp
+@@ -18,11 +18,14 @@
+ 
+ class Logger final : public nvinfer1::ILogger {
+  public:
++  explicit Logger(bool verbose) : verbose_(verbose) {}
+   void log(Severity severity, const char* message) noexcept override {
+-    if (severity <= Severity::kINFO) {
++    if (verbose_ || severity <= Severity::kINFO) {
+       std::cerr << "[TensorRT] " << (message == nullptr ? "" : message) << '\n';
+     }
+   }
++ private:
++  bool verbose_;
+ };
+ 
+ enum class Precision { kFp32, kFp16, kInt8 };
+@@ -33,11 +36,14 @@
+   std::string calibration_data;
+   std::string calibration_cache;
+   Precision precision = Precision::kFp16;
+-  std::size_t workspace_mib = 2048;
++  std::size_t workspace_mib = 512;
+   int calibration_samples = 200;
+   int calibration_stride = 4;
+   int dla_core = -1;
+-  int builder_optimization_level = 5;
++  int builder_optimization_level = 0;
++  int max_threads = 2;
++  int max_aux_streams = 0;
++  bool verbose = false;
+ };
+ 
+ const char* PrecisionName(Precision precision) {
+@@ -56,8 +62,9 @@
+   std::cerr
+       << "Usage: " << program
+       << " --onnx MODEL.onnx --engine MODEL.engine\n"
+-         "       [--fp32 | --fp16 | --int8] [--workspace-mib 2048]\n"
++         "       [--fp32 | --fp16 | --int8] [--workspace-mib 512]\n"
+          "       [--builder-optimization-level 0..5] [--dla-core N]\n"
++         "       [--max-threads N] [--max-aux-streams N] [--verbose]\n"
+          "INT8: [--calibration-data IMAGE_OR_DIRECTORY]"
+          " [--calibration-cache FILE]\n"
+          "      [--calibration-samples 200] [--calibration-stride 4]\n";
+@@ -82,6 +89,12 @@
+     } else if (argument == "--builder-optimization-level" &&
+                index + 1 < argc) {
+       options.builder_optimization_level = std::stoi(argv[++index]);
++    } else if (argument == "--max-threads" && index + 1 < argc) {
++      options.max_threads = std::stoi(argv[++index]);
++    } else if (argument == "--max-aux-streams" && index + 1 < argc) {
++      options.max_aux_streams = std::stoi(argv[++index]);
++    } else if (argument == "--verbose") {
++      options.verbose = true;
+     } else if (argument == "--calibration-data" && index + 1 < argc) {
+       options.calibration_data = argv[++index];
+     } else if (argument == "--calibration-cache" && index + 1 < argc) {
+@@ -102,6 +115,9 @@
+   if (options.onnx_path.empty() || options.engine_path.empty()) {
+     throw std::invalid_argument("Both --onnx and --engine are required");
+   }
++  if (options.max_threads < 0 || options.max_threads > 64 || options.max_aux_streams < -1 || options.max_aux_streams > 32) {
++    throw std::invalid_argument("Invalid thread/auxiliary stream limits");
++  }
+   if (options.workspace_mib == 0) {
+     throw std::invalid_argument("--workspace-mib must be positive");
+   }
+@@ -132,7 +148,7 @@
+ int main(int argc, char** argv) {
+   try {
+     const auto options = ParseOptions(argc, argv);
+-    Logger logger;
++    Logger logger(options.verbose);
+     std::unique_ptr<nvinfer1::IBuilder> builder(
+         nvinfer1::createInferBuilder(logger));
+     if (!builder) {
+@@ -178,6 +194,8 @@
+ #if NV_TENSORRT_MAJOR > 8 || \
+     (NV_TENSORRT_MAJOR == 8 && NV_TENSORRT_MINOR >= 6)
+     config->setBuilderOptimizationLevel(options.builder_optimization_level);
++    if (options.max_threads > 0) builder->setMaxThreads(options.max_threads);
++    if (options.max_aux_streams >= 0) config->setMaxAuxStreams(options.max_aux_streams);
+ #else
+     if (options.builder_optimization_level != 3) {
+       std::cerr << "TensorRT " << NV_TENSORRT_MAJOR << '.'
+@@ -235,7 +253,9 @@
+     if (options.dla_core >= 0) {
+       std::cerr << " on DLA core " << options.dla_core << " (GPU fallback)";
+     }
+-    std::cerr << ". This can take several minutes...\n";
++    std::cerr << ", workspace " << options.workspace_mib << " MiB, max threads "
++              << options.max_threads << ", max auxiliary streams " << options.max_aux_streams
++              << ". This can take several minutes...\n";
+ 
+     std::unique_ptr<nvinfer1::IHostMemory> serialized(
+         builder->buildSerializedNetwork(*network, *config));
+--- a/vendor/ufld/scripts/deploy.sh
++++ b/vendor/ufld/scripts/deploy.sh
+@@ -111,8 +111,10 @@
+   builder_arguments=(
+     --onnx "${onnx_model}"
+     --engine "${engine}"
+-    --workspace-mib "${UFLDV2_WORKSPACE_MIB:-2048}"
+-    --builder-optimization-level 5
++    --workspace-mib "${UFLDV2_WORKSPACE_MIB:-512}"
++    --builder-optimization-level "${UFLDV2_BUILDER_OPTIMIZATION_LEVEL:-0}"
++    --max-threads 2
++    --max-aux-streams 0
+     "${precision_arguments[@]}"
+   )
+   if [[ -n "${UFLDV2_DLA_CORE:-}" ]]; then

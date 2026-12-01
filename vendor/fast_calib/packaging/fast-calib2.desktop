@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=FAST-Calib2
+Comment=LiDAR-Camera Calibration GUI
+Exec=fast-calib2
+Terminal=false
+Categories=Development;Science;Engineering;
+StartupNotify=true

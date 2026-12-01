@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>EXP04 单目相机标定报告</title>
+<style>@page{size:A4;margin:16mm}body{font:12px/1.65 "Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#172b3a}h1{border-bottom:3px solid #a62263;padding-bottom:10px}h2{margin-top:22px;color:#803753}table{width:100%;border-collapse:collapse;margin:10px 0;table-layout:fixed}th,td{border:1px solid #d8dfe5;padding:6px;word-break:break-word}th{background:#f4f5f7}tr{break-inside:avoid}.hash{font:10px monospace;overflow-wrap:anywhere}.badge{padding:8px;background:#f7edf3}.muted{color:#5e6d7c}</style></head><body>
+{% include "teaching_context.html.j2" %}
+<h1>单目相机标定试验 · EXP04</h1>
+<p>{{ student.name }} · {{ student.student_no }} · {{ student.class_name or '—' }} ｜ 会话 {{ session.id }} ｜ 提交 {{ submission_id }}</p>
+<p class="badge">自动验收：{{ '通过' if calibration.acceptance.passed else '不通过' }} ｜ 自动评分 {{ score.total }}/100 ｜ 最终成绩 {{ score.final }}/100</p>
+<p class="muted">规则 {{ calibration.course.version }}；报告基于冻结的本次提交生成。教师调整成绩不改变原始技术验收结论。</p>
+{% if calibration.acceptance.reasons %}<ul>{% for reason in calibration.acceptance.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+<h2>数据与标定配置</h2>
+<table><tr><th>数据集</th><td>{{ calibration.dataset.name }}</td><th>来源</th><td>{{ calibration.dataset.source }}</td></tr>
+<tr><th>模型</th><td>{{ calibration.configuration.model }}</td><th>分辨率</th><td>{{ calibration.course.resolution|join(' × ') }}</td></tr>
+<tr><th>AprilGrid</th><td colspan="3">{{ calibration.configuration.board.tagCols }} × {{ calibration.configuration.board.tagRows }}；标签 {{ calibration.configuration.board.tagSize }} m；间距比 {{ calibration.configuration.board.tagSpacing }}</td></tr>
+<tr><th>训练精选</th><td>{{ calibration.selection.frame_ids|length }} 帧</td><th>规则版本</th><td>{{ calibration.course.version }}</td></tr></table>
+{% set result = calibration.latest_result.result %}
+<h2>相机参数</h2><table>{% for name,value in result.parameters.items() %}<tr><th>{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}</table>
+<h2>训练与独立验证</h2><p>验证图像不参与内参求解。验证时固定内参及畸变，仅优化各图像的相对位姿。RMS = sqrt(mean(dx² + dy²))。</p>
+<table><tr><th>指标</th><th>实测值</th></tr>{% for name,value in result.metrics.items() %}<tr><td>{{ name }}</td><td>{{ value }}</td></tr>{% endfor %}</table>
+<h2>评分明细</h2><table><tr><th>项目</th><th>得分 / 满分</th><th>实测与标准</th><th>证据编号</th></tr>{% for item in score['items'] %}<tr><td>{{ item.name }}</td><td>{{ item.score }} / {{ item.max_score }}</td><td>{{ item.reason }}</td><td>{{ item.evidence_ids|join(', ') }}</td></tr>{% endfor %}</table>
+<h2>实验理解与改进分析</h2>{% for answer in answers %}{% set question = calibration.course.answers|selectattr('id','equalto',answer.question_id)|first %}<p><strong>{{ question.prompt if question else answer.question_id }}</strong><br>{{ answer.answer_text }}</p>{% endfor %}
+<h2>教师复核</h2><p>{{ teacher_comment or '暂无评语' }}</p><p>调整原因：{{ adjustment_reason or '未调整' }}</p>
+<h2>产物与追溯</h2><p>运行编号 {{ calibration.latest_result.id }} ｜ 提交时间 {{ submitted_at }}</p><table><tr><th>文件</th><th>SHA256</th></tr>{% for name,hash in result.file_hashes.items() %}<tr><td>{{ name }}</td><td class="hash">{{ hash }}</td></tr>{% endfor %}</table><p class="hash">提交快照 SHA256：{{ snapshot_sha256 }}</p>
+</body></html>

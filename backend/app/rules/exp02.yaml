@@ -1,0 +1,119 @@
+experiment_code: EXP02
+experiment_id: EXP02
+name: 传感器参数配置实验
+version: exp02-2026.10-v1
+total_score: 100
+steps:
+  - {code: baseline, name: 设备与基线, order: 1}
+  - {code: configuration, name: 参数实验, order: 2}
+  - {code: verification, name: 综合验收, order: 3}
+  - {code: submission, name: 答题提交, order: 4}
+weights: {baseline: 10, configuration: 40, verification: 30, restore: 10, understanding: 10}
+acceptance:
+  pass_score: 80
+  warmup_sec: 2
+  observation_sec: 10
+  max_observation_sec: 30
+  frequency_tolerance: 0.1
+  min_samples: 10
+  min_valid_ratio: 0.95
+  max_gap_periods: 3
+  idle_restore_sec: 300
+  operation_timeout_sec: 120
+sensors:
+  - {id: camera, resource: camera, name: 相机, description: 比较采集频率、驱动输出频率与页面预览刷新率。}
+  - {id: lidar, resource: lidar, name: 激光雷达, description: 设置有效量程，观察保留点与被排除的距离带。}
+  - {id: imu, resource: navigation, name: IMU, description: 调整数据输出频率，观察角速度、加速度与消息间隔。}
+  - {id: gnss, resource: navigation, name: GNSS, description: 验证导航接收和输出频率，区分消息接收与有效定位。}
+cameras:
+  - {id: cam_front, name: 前视相机}
+  - {id: cam_front_left, name: 左前相机}
+  - {id: cam_front_right, name: 右前相机}
+  - {id: cam_rear_left, name: 左后相机}
+  - {id: cam_rear_right, name: 右后相机}
+  - {id: cam_rear, name: 后视相机}
+resources:
+  camera:
+    name: 相机输出配置
+    baseline: {output_hz: 15}
+    defaults: {output_hz: 30}
+    parameters:
+      - {id: output_hz, name: 驱动输出频率, type: number, unit: Hz, options: [5, 10, 15, 30], min: 5, max: 30, step: 5, description: 只发布新的采集帧；输出频率不能超过源数据频率。}
+  lidar:
+    name: 激光雷达有效量程
+    baseline: {min_range: 0.15, max_range: 200}
+    defaults: {min_range: 1, max_range: 50}
+    parameters:
+      - {id: min_range, name: 最近有效距离, type: number, unit: m, min: 0.15, max: 199.95, step: 0.05, description: 小于该距离的原始返回在解码时排除。}
+      - {id: max_range, name: 最远有效距离, type: number, unit: m, min: 0.2, max: 200, step: 0.05, description: 大于该距离的原始返回在解码时排除；场景须存在可观测的被排除点。}
+  navigation:
+    name: IMU / GNSS 联合配置
+    baseline: {imu_output_hz: 100, gnss_output_hz: 10, serial_profile: default}
+    defaults: {imu_output_hz: 50, gnss_output_hz: 5, serial_profile: default}
+    parameters:
+      - {id: imu_output_hz, sensor: imu, name: IMU 输出频率, type: number, unit: Hz, options: [10, 20, 50, 100], min: 10, max: 100, description: ROS 数据输出频率，不能据此认定硬件采样率改变。}
+      - {id: gnss_output_hz, sensor: gnss, name: GNSS 输出频率, type: number, unit: Hz, options: [1, 2, 5, 10], min: 1, max: 10, description: 只对新的合法导航数据进行输出，不重发缓存补频率。}
+      - {id: serial_profile, name: 导航接收档案, type: string, options: [default], read_only: true, description: 由教师部署配置指定；IMU 与 GNSS 共用一个接收设备。}
+simulation:
+  ros_domain_id: 86
+  camera_width: 640
+  camera_height: 360
+  camera_source_hz: 30
+  lidar_source_hz: 10
+  navigation_source_hz: 100
+  seed: 20261016
+hardware:
+  enabled: false
+  verification_status: pending
+  reason: 尚未确认实机实际使用的驱动与受控启动配置；仿真验收不代表实机验收。
+  candidate_adapters: [jetson_v4l2, leishen_c16, navi_gps]
+answers:
+  - id: source_output
+    prompt: 将 IMU 的 ROS 输出频率从 100 Hz 调为 50 Hz，能够直接说明什么？
+    kind: choice
+    required: true
+    correct: output
+    options:
+      - {id: output, label: ROS 消息输出频率降低，硬件采样率是否改变需另行核实}
+      - {id: hardware, label: IMU 硬件采样率一定降低到 50 Hz}
+      - {id: precision, label: IMU 测量精度提高了一倍}
+  - id: effective_config
+    prompt: 怎样证明配置修改已经生效？
+    kind: choice
+    required: true
+    correct: measured
+    options:
+      - {id: saved, label: 页面显示保存成功即可}
+      - {id: parameter, label: 参数服务返回成功即可}
+      - {id: measured, label: 生效参数读回一致，并由新数据验证实际输出变化}
+  - id: lidar_range
+    prompt: 雷达调整量程后输出零个点，可以证明配置实验通过吗？
+    kind: choice
+    required: true
+    correct: 'no'
+    options:
+      - {id: 'yes', label: 可以，说明过滤最彻底}
+      - {id: 'no', label: 不可以，还需要有效保留点和可区分的过滤效果证据}
+      - {id: count, label: 只要点数比之前少就可以}
+  - id: gnss_validity
+    prompt: 室内持续收到合法 GNSS 消息但没有有效定位，应怎样解释？
+    kind: choice
+    required: true
+    correct: distinguish
+    options:
+      - {id: fixed, label: 已经达到 RTK 固定解}
+      - {id: broken, label: 一定是串口断开}
+      - {id: distinguish, label: 接收通信正常，但定位状态仍需单独判断}
+  - id: restoration
+    prompt: IMU 与 GNSS 共用驱动时，怎样确认实验配置已经恢复？
+    kind: choice
+    required: true
+    correct: both
+    options:
+      - {id: button, label: 点击恢复按钮即可}
+      - {id: both, label: 完整配置读回一致，并验证 IMU 与 GNSS 两路新数据}
+      - {id: imu, label: 只检查 IMU 输出}
+  - id: analysis
+    prompt: 结合本次实测结果，分析一个参数变化的影响，以及如何判断配置和恢复确实生效。
+    kind: text
+    required: true

@@ -1,0 +1,126 @@
+--- /dev/null
++++ b/src/aruco_compat.hpp
+@@ -0,0 +1,29 @@
++#pragma once
++
++#include <opencv2/aruco.hpp>
++#include <opencv2/calib3d.hpp>
++#include <opencv2/core/version.hpp>
++
++// OpenCV 4.7 moved ArUco factories to value constructors. Keep the same
++// dictionary, board coordinates and legacy detector on both supported APIs.
++namespace fast_calib_aruco {
++inline cv::Ptr<cv::aruco::Dictionary> dictionary() {
++#if CV_VERSION_MAJOR > 4 || (CV_VERSION_MAJOR == 4 && CV_VERSION_MINOR >= 7)
++  return cv::makePtr<cv::aruco::Dictionary>(
++      cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250));
++#else
++  return cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250);
++#endif
++}
++
++inline cv::Ptr<cv::aruco::Board> board(
++    const std::vector<std::vector<cv::Point3f>>& corners,
++    const cv::Ptr<cv::aruco::Dictionary>& dictionary,
++    const std::vector<int>& ids) {
++#if CV_VERSION_MAJOR > 4 || (CV_VERSION_MAJOR == 4 && CV_VERSION_MINOR >= 7)
++  return cv::makePtr<cv::aruco::Board>(corners, *dictionary, ids);
++#else
++  return cv::aruco::Board::create(corners, dictionary, ids);
++#endif
++}
++}  // namespace fast_calib_aruco
+--- a/src/qr_detect.hpp
++++ b/src/qr_detect.hpp
+@@ -10,6 +10,7 @@
+ #include <rclcpp/rclcpp.hpp>
+ #include <sensor_msgs/msg/point_cloud2.hpp>
+ #include <opencv2/aruco.hpp>
++#include "aruco_compat.hpp"
+ #include "common_lib.h"
+ 
+ class QRDetect 
+@@ -46,7 +47,7 @@
+       distCoeffs_ = (cv::Mat_<float>(1, 5) << params.k1, params.k2, params.p1, params.p2, 0);
+ 
+       // Initialize QR dictionary
+-      dictionary_ = cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250);
++      dictionary_ = fast_calib_aruco::dictionary();
+ 
+       qr_pub_ = node_->create_publisher<sensor_msgs::msg::PointCloud2>("qr_cloud", 1);
+     }
+@@ -145,10 +146,10 @@
+ 
+       std::vector<int> boardIds{1, 2, 4, 3};  // IDs order as explained above
+       cv::Ptr<cv::aruco::Board> board =
+-          cv::aruco::Board::create(boardCorners, dictionary_, boardIds);
++          fast_calib_aruco::board(boardCorners, dictionary_, boardIds);
+ 
+       cv::Ptr<cv::aruco::DetectorParameters> parameters =
+-          cv::aruco::DetectorParameters::create();
++          cv::makePtr<cv::aruco::DetectorParameters>();
+       // set tp use corner refinement for accuracy, values obtained
+       // for pixel coordinates are more accurate than the neaterst pixel
+ 
+@@ -186,7 +187,7 @@
+           double y = tvecs[i][1];
+           double z = tvecs[i][2];
+ 
+-          cv::aruco::drawAxis(imageCopy_, cameraMatrix_, distCoeffs_, rvecs[i],
++          cv::drawFrameAxes(imageCopy_, cameraMatrix_, distCoeffs_, rvecs[i],
+                               tvecs[i], 0.1);
+ 
+           // Accumulate pose for initial guess
+@@ -226,7 +227,7 @@
+ 
+         // cout << "board: " <<  tvec[0] << ", "<< tvec[1] << ", " << tvec[2] << std::endl;
+ 
+-        cv::aruco::drawAxis(imageCopy_, cameraMatrix_, distCoeffs_, rvec, tvec, 0.2);
++        cv::drawFrameAxes(imageCopy_, cameraMatrix_, distCoeffs_, rvec, tvec, 0.2);
+ 
+         // Build transformation matrix to calibration target axis
+         cv::Mat R(3, 3, cv::DataType<float>::type);
+@@ -363,4 +364,4 @@
+ };
+ typedef std::shared_ptr<QRDetect> QRDetectPtr;
+ 
+-#endif+#endif
+--- a/src/teaching_detect.cpp
++++ b/src/teaching_detect.cpp
+@@ -3,6 +3,7 @@
+ #include "data_preprocess.hpp"
+ #include "lidar_detect.hpp"
+ #include <opencv2/aruco.hpp>
++#include "aruco_compat.hpp"
+ #include <nlohmann/json.hpp>
+ #include <filesystem>
+ #include <set>
+@@ -22,7 +23,7 @@
+       throw std::runtime_error("Empty or unreadable image/point cloud");
+     cv::Mat K = (cv::Mat_<double>(3,3) << p.fx,0,p.cx,0,p.fy,p.cy,0,0,1);
+     cv::Mat D = (cv::Mat_<double>(1,5) << p.k1,p.k2,p.p1,p.p2,0);
+-    auto dictionary = cv::aruco::getPredefinedDictionary(cv::aruco::DICT_6X6_250);
++    auto dictionary = fast_calib_aruco::dictionary();
+     std::vector<std::vector<cv::Point3f>> corners3d(4);
+     std::vector<int> expected{1,2,4,3};
+     for (int i=0;i<4;i++) {
+@@ -31,8 +32,8 @@
+         corners3d[i].emplace_back(sx*p.delta_width_qr_center+(j%3==0?-1:1)*p.marker_size/2,
+                                  sy*p.delta_height_qr_center+(j<2?1:-1)*p.marker_size/2,0);
+     }
+-    auto board = cv::aruco::Board::create(corners3d,dictionary,expected);
+-    auto detector = cv::aruco::DetectorParameters::create();
++    auto board = fast_calib_aruco::board(corners3d,dictionary,expected);
++    auto detector = cv::makePtr<cv::aruco::DetectorParameters>();
+     detector->cornerRefinementMethod = cv::aruco::CORNER_REFINE_SUBPIX;
+     std::vector<int> raw_ids, ids;
+     std::vector<std::vector<cv::Point2f>> raw_corners, corners;
+@@ -107,7 +108,7 @@
+     std::filesystem::create_directories(output);
+     cv::Mat annotated=data->img_input_.clone();
+     cv::aruco::drawDetectedMarkers(annotated,corners,ids);
+-    cv::aruco::drawAxis(annotated,K,D,rvec,tvec,.2);
++    cv::drawFrameAxes(annotated,K,D,rvec,tvec,.2);
+     if (!cv::imwrite((output/"detection.png").string(),annotated)) throw std::runtime_error("Failed to save detection image");
+     std::ofstream points(output/"points.bin",std::ios::binary);
+     const size_t stride=std::max<size_t>(1,(data->cloud_input_->size()+129999)/130000);

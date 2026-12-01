@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>EXP02 传感器参数配置实验报告</title>
+<style>
+@page{size:A4;margin:16mm;@bottom-center{content:"EXP02 · 第 " counter(page) " 页 / 共 " counter(pages) " 页";font:9px sans-serif;color:#627286}}
+body{font:13px "Noto Sans CJK SC",sans-serif;color:#203650;line-height:1.65;margin:0}h1{font-size:25px;margin:0 0 6px;color:#0759bd}h2{font-size:18px;margin:22px 0 10px;break-after:avoid}h3{font-size:14px;break-after:avoid}p{margin:7px 0}.subtitle{color:#607087}.banner{padding:14px 18px;background:#eef5ff;border-left:4px solid #1765cf;margin:18px 0}.score{font-size:24px;color:#0759bd}.badge{display:inline-block;padding:3px 10px;border:1px solid #b5c9e8;border-radius:4px;color:#0759bd;font-weight:bold}.muted{color:#607087}.warning{color:#a35c10}.success{color:#197957}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px solid #d9e2ed;padding:8px 7px;text-align:left;overflow-wrap:anywhere}th{background:#f0f5fb;font-weight:600}thead{display:table-header-group}tr{break-inside:avoid}.sensor{break-before:page}.facts{padding:10px 14px;background:#f5f8fc}.evidence{font-size:10px;overflow-wrap:anywhere;color:#607087}.small{font-size:11px}ul{padding-left:20px}.keep{break-inside:avoid}
+.scores td{padding-top:6px;padding-bottom:6px}
+</style></head><body>
+{% include "teaching_context.html.j2" %}
+<h1>传感器参数配置实验报告</h1>
+<p class="subtitle">EXP02 · {{ student.name }} · {{ student.student_no }} · {{ student.class_name or '' }} · 实验 #{{ session.id }}</p>
+<p>课程版本 {{ exp02.course.version }} · {{ submitted_at|report_time }}</p>
+<div class="banner"><span class="badge">{{ exp02.mode_label }}</span><p class="score">自动分 {{ score.total }} / 100 · 最终成绩 {{ score.final }} / 100</p><strong>{{ exp02.status }}</strong>
+{% if exp02.mode=='simulation' %}<p>数据来自隔离 ROS2 仿真节点，参数效果依据实际收到的消息计算。本记录不代表真实传感器或 AGX Orin 已通过现场验收。</p>{% else %}<p>本报告记录驱动与数据输出配置；输出频率变化不等同于硬件采样率变化。</p>{% endif %}</div>
+<h2>评分依据</h2><table class="scores"><thead><tr><th>项目</th><th>得分</th><th>判定依据</th><th>证据编号</th></tr></thead><tbody>
+{% for item in score['items'] %}<tr><td>{{ item.name }}</td><td>{{ item.score }} / {{ item.max_score }}</td><td>{{ item.reason }}</td><td>{{ item.evidence_ids|join(', ') or '—' }}</td></tr>{% endfor %}
+</tbody></table>
+<p class="small muted">验收窗口 {{ exp02.course.acceptance.observation_sec }} 秒；频率允许偏差 ±{{ (exp02.course.acceptance.frequency_tolerance*100)|round(0)|int }}%；至少 {{ exp02.course.acceptance.min_samples }} 个不同源样本。消息间隔、重复样本、量程及有效性另行核验。</p>
+{% for s in exp02.sensors %}<section class="sensor"><h2>{{ loop.index }}. {{ s.name }} 配置与实际结果</h2>
+<p class="{{ 'success' if s.quality.passed else 'warning' }}">{{ '输出效果核验通过' if s.quality.passed else '输出效果未达标或材料不足' }} · {{ '基线已恢复' if s.chain.restore_ok else '恢复尚未核验' }}</p>
+<table><thead><tr><th>参数</th><th>原始基线</th><th>请求值</th><th>实际读回</th><th>恢复读回</th></tr></thead><tbody>{% for p in s.parameters %}<tr><td>{{ p.name }} {{ p.unit }}</td><td>{{ p.baseline if p.baseline is not none else '未知' }}</td><td>{{ p.requested if p.requested is not none else '未知' }}</td><td>{{ p.actual if p.actual is not none else '未知' }}</td><td>{{ p.restored if p.restored is not none else '未知' }}</td></tr>{% endfor %}</tbody></table>
+<h3>变更运行的实测输出</h3><div class="facts">
+<p>输出频率：<strong>{{ s.observation.get('observed_hz', '未知') }} Hz</strong> · 最大消息间隔：{{ s.observation.get('max_gap_sec', '未知') }} s</p>
+<p>观测样本：{{ s.observation.get('sample_count', '未知') }} · 有效样本：{{ s.observation.get('valid_count', '未知') }} · 重复样本：{{ s.observation.get('duplicate_count', '未知') }}</p>
+{% if s.id=='lidar' %}<p>代表帧保留点数：{{ s.observation.get('point_count', '未知') }} · 观测窗口累计排除点数：{{ s.observation.get('excluded_count', '未知') }}</p><p>代表帧有效距离：{{ s.observation.get('min_distance', '未知') }} 至 {{ s.observation.get('max_distance', '未知') }} m</p>{% endif %}
+{% if s.id=='camera' %}<p>图像尺寸：{{ s.observation.get('width', '未知') }} × {{ s.observation.get('height', '未知') }} · 编码：{{ s.observation.get('encoding', '未知') }}</p><p class="small muted">源采集频率、驱动输出频率和页面预览刷新率是不同指标。</p>{% endif %}
+{% if s.id=='gnss' %}<p class="small muted">本项核验接收和输出配置；收到导航消息不代表取得有效定位或 RTK 固定解。</p>{% endif %}
+</div>
+{% if s.chart.series %}<div class="keep"><h3>实际消息接收曲线</h3>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 190" width="100%" height="190">
+{% for tick in s.chart.ticks %}<line x1="44" y1="{{ tick.y }}" x2="594" y2="{{ tick.y }}" stroke="#e0e7f0"/><text x="38" y="{{ tick.y+4 }}" text-anchor="end" font-size="10" fill="#607087">{{ tick.value }}</text>{% endfor %}
+{% for series in s.chart.series %}<polyline points="{{ series.points }}" fill="none" stroke="{{ series.color }}" stroke-width="2.5"/>{% endfor %}
+<text x="44" y="178" font-size="10" fill="#607087">0 s</text><text x="594" y="178" text-anchor="end" font-size="10" fill="#607087">{{ s.chart.duration }} s</text>
+</svg><p class="small">{% for series in s.chart.series %}<span style="color:{{ series.color }}">● {{ series.label }}　</span>{% endfor %}</p>
+<p class="small muted">纵轴为完整 1 秒窗口实际收到的消息数；横轴从各次观测开始计时。曲线用于观察波动，正式频率依据整个窗口的消息时间间隔计算。</p></div>{% endif %}
+{% if s.quality.reasons %}<h3>未达标原因</h3><ul>{% for reason in s.quality.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+<h3>运行与恢复记录</h3><p class="evidence">基线 {{ s.chain.baseline_id or '缺失' }}<br>变更 {{ s.chain.apply_id or '缺失' }}<br>恢复 {{ s.chain.restore_id or '缺失' }}<br>证据 {{ s.chain.evidence_ids|default([])|join(', ') }}</p>
+<p class="small">运行结果：{{ s.applied.get('result', {}).get('reason', '未生成') }}<br>恢复结果：{{ s.restored.get('result', {}).get('reason', '未生成') }}</p>
+{% if s.id in ['imu','gnss'] %}<p class="small muted">IMU 与 GNSS 共用导航驱动，配置整体应用、整体恢复，两路数据分别核验。</p>{% endif %}
+</section>{% endfor %}
+<section class="sensor"><h2>实验理解与综合分析</h2>{% for q in exp02.course.answers %}<div class="keep"><h3>{{ q.prompt }}</h3>{% for a in answers if a.question_id==q.id %}<p>{% if q.kind=='choice' %}{% for o in q.options if o.id==a.answer_text %}{{ o.label }}{% endfor %}{% else %}{{ a.answer_text }}{% endif %}</p>{% endfor %}</div>{% endfor %}
+<h2>教师复核</h2><p>成绩调整理由：{{ adjustment_reason or '尚未调整' }}</p><p>教师意见：{{ teacher_comment or '尚未复核' }}</p><p class="evidence">提交快照 SHA-256：{{ snapshot_sha256 }}</p></section>
+</body></html>

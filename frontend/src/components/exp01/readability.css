@@ -1,0 +1,126 @@
+/* EXP01 reading scale: action text 18px, body/data 16px, supporting text 14px.
+   Apply the same scope to teleported dialogs so opening a panel never shrinks text. */
+.exp01-readable {
+  --el-font-size-base: 16px;
+  --el-font-size-small: 14px;
+  --el-font-size-extra-small: 14px;
+  --el-font-size-large: 20px;
+  --el-text-color-primary: #203650;
+  --el-text-color-regular: #3e536e;
+  --el-text-color-secondary: #5b6f87;
+  --ink-500: #5b6f87;
+  --ink-700: #3e536e;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.exp01-readable .section-title h2 { color: #203650; font-size: 24px; }
+.exp01-readable .section-title p { color: #536781; font-size: 16px; line-height: 1.6; }
+.exp01-readable .step-label { font-size: 14px; letter-spacing: .06em; }
+.exp01-readable .el-button { min-height: 40px; font-size: 16px; }
+.exp01-readable .el-button.is-text, .exp01-readable .el-button.is-circle { min-height: 36px; }
+.exp01-readable .el-tag { --el-tag-font-size: 14px; min-height: 24px; font-size: 14px; }
+.exp01-readable .el-tag--info { --el-tag-text-color: #536781; --el-tag-bg-color: #eef2f7; }
+.exp01-readable .el-tag--success { --el-tag-text-color: #217549; }
+.exp01-readable .el-tag--warning { --el-tag-text-color: #94600e; }
+.exp01-readable .el-alert--info { --el-alert-title-color: #536781; --el-alert-description-color: #536781; }
+.exp01-readable .el-alert--info .el-alert__title { color: #536781; }
+.exp01-readable .el-alert { padding: 10px 14px; }
+.exp01-readable .el-alert__title, .exp01-readable .el-alert__description { font-size: 16px; line-height: 1.6; }
+.exp01-readable .el-form-item__label { height: auto; color: #314a67; font-size: 16px; line-height: 1.6; }
+.exp01-readable .el-input__inner { min-height: 38px; font-size: 16px; }
+.exp01-readable .el-textarea__inner { font-size: 16px; line-height: 1.6; }
+.exp01-readable .el-radio-button__inner { padding: 11px 18px; font-size: 16px; }
+.exp01-readable .el-input__count, .exp01-readable .el-textarea__count { font-size: 14px; }
+.exp01-readable .el-checkbox { height: auto; min-height: 28px; }
+.exp01-readable .el-checkbox__inner { width: 18px; height: 18px; }
+.exp01-readable .el-checkbox__inner::after { top: 3px; left: 6px; }
+.exp01-readable .el-table { --el-table-text-color: #314a67; --el-table-header-text-color: #405772; font-size: 16px; }
+.exp01-readable .el-table .cell { font-size: 16px; line-height: 1.55; }
+.exp01-readable .el-table .sensor-type, .exp01-readable .el-table .threshold { color: #5b6f87; font-size: 14px; }
+.exp01-readable .el-descriptions__label, .exp01-readable .el-descriptions__content { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.exp01-readable .el-drawer__title, .exp01-readable .el-dialog__title { color: #203650; font-size: 24px; font-weight: 600; }
+
+/* Fit the checkbox rows to their text, instead of using large empty tiles. */
+.exp01-readable .check-list .check-item { gap: 12px; color: #263e5b; font-size: 18px; line-height: 1.55; }
+.exp01-readable .operation-footer { gap: 16px; padding-top: 12px; }
+.exp01-readable .operation-footer > span { color: #536781; font-size: 14px; }
+.exp01-readable .operation-footer .el-button { font-size: 16px; }
+
+/* Synchronization and capture retain full-width working space with compact rows. */
+.exp01-readable .sync-summary { gap: 12px; }
+.exp01-readable .sync-score { padding: 14px 16px; }
+.exp01-readable .sync-score small, .exp01-readable .sync-meta small { color: #5b6f87; font-size: 14px; }
+.exp01-readable .sync-score strong { font-size: 30px; }
+.exp01-readable .sync-score em { font-size: 16px; }
+.exp01-readable .sync-meta strong { color: #314a67; font-size: 16px; white-space: normal; overflow-wrap: anywhere; }
+.exp01-readable .sync-empty { min-height: 132px; }
+.exp01-readable .sync-empty strong { font-size: 18px; }
+.exp01-readable .sync-empty span { font-size: 16px; }
+.exp01-readable .capture-layout { grid-template-columns: minmax(300px, .8fr) minmax(0, 1.2fr); gap: 20px; }
+.exp01-readable .topic-heading strong, .exp01-readable .capture-history h3 { font-size: 18px; }
+.exp01-readable .topic-set li { grid-template-columns: minmax(110px, .4fr) minmax(0, 1fr); align-items: center; padding: 10px 16px; font-size: 16px; }
+.exp01-readable .topic-set code { font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+.exp01-readable .topic-empty, .exp01-readable .capture-row { font-size: 16px; }
+.exp01-readable .capture-row small { font-size: 14px; }
+
+/* The lower supporting panels use normal reading sizes, not miniature dashboards. */
+.exp01-readable .bottom-grid .surface-card { height: auto; padding: 20px; }
+.exp01-readable .bottom-grid .learning-panel { padding: 0; }
+.exp01-readable .bottom-grid .log-list { max-height: 280px; }
+.exp01-readable .bottom-grid .log-list li { padding: 10px 0; }
+.exp01-readable .bottom-grid .log-list div { grid-template-columns: 1fr auto; }
+.exp01-readable .bottom-grid .log-list strong { font-size: 16px; font-weight: 600; }
+.exp01-readable .bottom-grid .log-list span { color: #5b6f87; font-size: 14px; }
+.exp01-readable .learning-tabs { gap: 26px; }
+.exp01-readable .learning-tabs button { font-size: 18px; }
+.exp01-readable .knowledge-card .el-collapse-item__header { height: auto; min-height: 48px; padding-block: 8px; color: #294a71; font-size: 16px; line-height: 1.5; }
+.exp01-readable .knowledge-card p { font-size: 16px; line-height: 1.65; }
+.exp01-readable .conclusion-summary strong { font-size: 18px; }
+.exp01-readable .conclusion-summary small { font-size: 14px; }
+.exp01-readable .report-card .report-action-card { min-height: 82px; padding: 14px 18px; }
+.exp01-readable .report-card .report-action-card strong { font-size: 18px; }
+.exp01-readable .report-card .report-action-card small { font-size: 16px; }
+.exp01-readable .report-card .report-hint, .exp01-readable .report-card .report-version { color: #536781; font-size: 14px; }
+
+/* Drawers and dialogs share the reading scale, including score evidence and answers. */
+.exp01-readable .score-total > div:last-child > span, .exp01-readable .score-total p,
+.exp01-readable .score-total .el-progress__text small, .exp01-readable .score-copy small { font-size: 14px; }
+.exp01-readable .score-copy > div, .exp01-readable .score-copy p { font-size: 16px; line-height: 1.6; }
+.exp01-readable .score-item { padding-block: 12px; }
+.exp01-readable .evidence-item strong { font-size: 16px; }
+.exp01-readable .evidence-item small { font-size: 14px; overflow-wrap: anywhere; }
+.exp01-readable .evidence-item > div > span { color: #5b6f87; font-size: 14px; }
+.exp01-readable .question-list { grid-template-columns: 1fr; }
+.exp01-readable .question-item strong { font-size: 18px; }
+.exp01-readable .question-item em { font-size: 14px; }
+.exp01-readable .question-item p { min-height: 0; font-size: 16px; line-height: 1.6; }
+.exp01-readable .conclusion-footer { gap: 16px; font-size: 14px; }
+.exp01-readable .capture-state span, .exp01-readable .cannot-close { font-size: 16px; }
+.exp01-readable .capture-facts small { font-size: 14px; }
+.exp01-readable .topic-progress li, .exp01-readable .validation-result > ul { font-size: 16px; }
+.exp01-readable.completion-drawer p, .exp01-readable.completion-drawer li { font-size: 16px; line-height: 1.6; }
+.exp01-readable.completion-drawer small,
+.exp01-readable.completion-drawer .validation-heading span,
+.exp01-readable.completion-drawer .validation-footer { font-size: 14px; }
+.exp01-readable.completion-drawer .check-title strong,
+.exp01-readable.completion-drawer .rule-list strong,
+.exp01-readable.completion-drawer .rule-list b { font-size: 16px; }
+.exp01-readable.completion-drawer .validation-heading h3 { font-size: 18px; }
+.exp01-readable.completion-drawer .check-title { flex-wrap: wrap; }
+.exp01-readable .empty-panel { font-size: 16px; }
+.exp01-readable .empty-panel small { font-size: 14px; }
+
+@media (max-width: 1100px) {
+  .exp01-readable .bottom-grid .log-list div { grid-template-columns: 1fr; gap: 4px; }
+  .exp01-readable .bottom-grid .log-list span { text-align: left; }
+}
+@media (max-width: 800px) {
+  .exp01-readable .capture-layout { grid-template-columns: 1fr; }
+  .exp01-readable .section-title { flex-wrap: wrap; }
+  .exp01-readable .score-copy > div { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .exp01-readable .check-list { grid-template-columns: 1fr; }
+  .exp01-readable .check-list .check-item { font-size: 17px; }
+  .exp01-readable .operation-footer, .exp01-readable .conclusion-footer { align-items: stretch; flex-direction: column; }
+}

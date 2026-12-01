@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LAUNCHER_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+ROOT_DIR="$(cd "$(dirname "${LAUNCHER_PATH}")/.." && pwd)"
+ROS_SETUP="/opt/ros/humble/setup.bash"
+
+if [ ! -f "${ROS_SETUP}" ]; then
+  echo "[FAST-Calib2] ROS2 Humble not found: ${ROS_SETUP}" >&2
+  echo "Install ros-humble-ros-base before starting FAST-Calib2." >&2
+  exit 1
+fi
+
+source_setup() {
+  set +u
+  # shellcheck disable=SC1090
+  source "$1"
+  set -u
+}
+
+source_setup "${ROS_SETUP}"
+
+export AMENT_PREFIX_PATH="${ROOT_DIR}/fast_calib:${ROOT_DIR}/livox_ros_driver2:${AMENT_PREFIX_PATH:-}"
+export CMAKE_PREFIX_PATH="${ROOT_DIR}/fast_calib:${ROOT_DIR}/livox_ros_driver2:${CMAKE_PREFIX_PATH:-}"
+export LD_LIBRARY_PATH="${ROOT_DIR}/fast_calib/lib:${ROOT_DIR}/livox_ros_driver2/lib:${LD_LIBRARY_PATH:-}"
+export PYTHONPATH="${ROOT_DIR}/livox_ros_driver2/local/lib/python3.10/dist-packages:${PYTHONPATH:-}"
+export PATH="${ROOT_DIR}/fast_calib/lib/fast_calib:${PATH}"
+export FAST_CALIB2_ROOT="${ROOT_DIR}"
+export PYTHONNOUSERSITE=1
+
+python3 - <<'PY'
+missing = []
+for module in (
+    "PyQt5", "yaml", "cv2", "numpy", "scipy", "open3d",
+    "rclpy", "rosbag2_py", "livox_ros_driver2.msg",
+):
+    try:
+        __import__(module)
+    except Exception as exc:
+        missing.append(f"{module} ({exc})")
+if missing:
+    print("[FAST-Calib2] Missing runtime modules:", file=__import__('sys').stderr)
+    for item in missing:
+        print(f"  - {item}", file=__import__('sys').stderr)
+    raise SystemExit(1)
+PY
+
+GUI="${ROOT_DIR}/fast_calib/lib/fast_calib/fast_calib_gui.py"
+if [ ! -f "${GUI}" ]; then
+  echo "[FAST-Calib2] GUI entrypoint not found: ${GUI}" >&2
+  exit 1
+fi
+
+exec python3 "${GUI}" "$@"

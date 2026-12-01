@@ -1,0 +1,11 @@
+# Camera intrinsics for FAST-Calib2 GUI "Import Camera YAML".
+# Format: direct qr_params-style keys consumed by scripts/fast_calib_gui.py.
+
+fx: 2364.049767406230
+fy: 2368.875165893467
+cx: 1211.209298385360
+cy: 1040.561211270159
+k1: -0.051619025360610
+k2: 0.125944589327291
+p1: -0.0002140931408129925
+p2: 0.0006409200928440982

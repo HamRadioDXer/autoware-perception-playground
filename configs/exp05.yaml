@@ -1,0 +1,211 @@
+experiment_code: EXP05
+title: 激光雷达与相机标定试验
+version: exp05-2026.10-single-snapshot-v1
+total_score: 100
+model: pinhole-radtan
+resolution:
+- 1920
+- 1080
+acceptance_mode: single_scene
+live_capture_enabled: true
+board:
+  marker_size: 0.2
+  delta_width_qr_center: 0.55
+  delta_height_qr_center: 0.35
+  delta_width_circles: 0.5
+  delta_height_circles: 0.4
+  circle_radius: 0.12
+  annulus_half_width: 0.025
+  board_width: 1.4
+  board_height: 1.0
+  board_roi_margin: 0.08
+  board_roi_depth: 0.12
+  auto_roi_voxel_leaf: 0.01
+  annulus_voxel_leaf: 0.005
+marker_dictionary: DICT_6X6_250
+marker_ids:
+- 1
+- 2
+- 4
+- 3
+min_markers: 3
+pass_score: 80
+max_dataset_bytes: 4294967296
+max_capture_sec: 30
+default_capture_sec: 3
+camera_capture_hz: 5
+capture_no_data_timeout_sec: 5
+min_capture_sec: 2
+min_free_bytes: 536870912
+max_scene_points: 8000000
+max_scene_sec: 30
+min_pose_translation_m: 0.2
+min_pose_angle_deg: 10
+max_motion_translation_m: 0.02
+max_motion_angle_deg: 2
+thresholds:
+  geometry_rms_mm:
+    excellent: 20
+    pass: 40
+  geometry_max_mm:
+    excellent: 30
+    pass: 60
+  training_rms_mm:
+    excellent: 15
+    pass: 30
+  validation_rms_mm:
+    excellent: 20
+    pass: 30
+  validation_max_mm:
+    excellent: 40
+    pass: 60
+weights:
+  camera: 10
+  board: 10
+  scenes: 15
+  train_geometry: 15
+  artifacts: 10
+  training_rms_mm: 30
+  questions: 10
+steps:
+- code: configure
+  title: 相机与内参
+- code: data
+  title: 现场采集
+- code: validate
+  title: 标定与投影
+- code: submit
+  title: 答题提交
+rigs:
+- id: camera0
+  name: 相机 0 + 主激光雷达
+  camera_id: camera0
+  camera_topic: /camera0/image_raw/compressed
+  camera_msg_type: sensor_msgs/msg/CompressedImage
+  lidar_id: lidar_main
+  lidar_topic: /rslidar_points
+  lidar_msg_type: sensor_msgs/msg/PointCloud2
+  camera_frame: camera0_optical_frame
+  lidar_frame: robosense_top
+  lidar_camera_yaw_deg: 110.0
+- id: camera1
+  name: 相机 1 + 主激光雷达
+  camera_id: camera1
+  camera_topic: /camera1/image_raw/compressed
+  camera_msg_type: sensor_msgs/msg/CompressedImage
+  lidar_id: lidar_main
+  lidar_topic: /rslidar_points
+  lidar_msg_type: sensor_msgs/msg/PointCloud2
+  camera_frame: camera1_optical_frame
+  lidar_frame: robosense_top
+  lidar_camera_yaw_deg: 110.0
+- id: camera2
+  name: 相机 2 + 主激光雷达
+  camera_id: camera2
+  camera_topic: /camera2/image_raw/compressed
+  camera_msg_type: sensor_msgs/msg/CompressedImage
+  lidar_id: lidar_main
+  lidar_topic: /rslidar_points
+  lidar_msg_type: sensor_msgs/msg/PointCloud2
+  camera_frame: camera2_optical_frame
+  lidar_frame: robosense_top
+  lidar_camera_yaw_deg: 110.0
+- id: camera3
+  name: 相机 3 + 主激光雷达
+  camera_id: camera3
+  camera_topic: /camera3/image_raw/compressed
+  camera_msg_type: sensor_msgs/msg/CompressedImage
+  lidar_id: lidar_main
+  lidar_topic: /rslidar_points
+  lidar_msg_type: sensor_msgs/msg/PointCloud2
+  camera_frame: camera3_optical_frame
+  lidar_frame: robosense_top
+  lidar_camera_yaw_deg: 110.0
+- id: camera4
+  name: 相机 4 + 主激光雷达
+  camera_id: camera4
+  camera_topic: /camera4/image_raw/compressed
+  camera_msg_type: sensor_msgs/msg/CompressedImage
+  lidar_id: lidar_main
+  lidar_topic: /rslidar_points
+  lidar_msg_type: sensor_msgs/msg/PointCloud2
+  camera_frame: camera4_optical_frame
+  lidar_frame: robosense_top
+  lidar_camera_yaw_deg: 110.0
+- id: camera5
+  name: 相机 5 + 主激光雷达
+  camera_id: camera5
+  camera_topic: /camera5/image_raw/compressed
+  camera_msg_type: sensor_msgs/msg/CompressedImage
+  lidar_id: lidar_main
+  lidar_topic: /rslidar_points
+  lidar_msg_type: sensor_msgs/msg/PointCloud2
+  camera_frame: camera5_optical_frame
+  lidar_frame: robosense_top
+  lidar_camera_yaw_deg: 110.0
+answers:
+- id: intrinsics_extrinsics
+  prompt: 本实验求得的外参描述什么？
+  required: true
+  kind: choice
+  options:
+  - id: a
+    label: 相机焦距和畸变
+  - id: b
+    label: 雷达坐标到相机光学坐标的刚体变换
+  - id: c
+    label: 图像曝光参数
+  correct: b
+- id: transform_direction
+  prompt: 对于 p_camera = R × p_lidar + t，t 的单位是什么？
+  required: true
+  kind: choice
+  options:
+  - id: a
+    label: 像素
+  - id: b
+    label: 角度
+  - id: c
+    label: 米
+  correct: c
+- id: stationary
+  prompt: 拍摄单张原图并采集点云时，为什么要保持标定板与传感器静止？
+  required: true
+  kind: choice
+  options:
+  - id: a
+    label: 防止不同时刻的点云累积成不同板位
+  - id: b
+    label: 减小图像文件尺寸
+  - id: c
+    label: 避免保存内参
+  correct: a
+- id: projection
+  prompt: 手动调整外参后，点云投影看起来更好，是否就能证明标定合格？
+  required: true
+  kind: choice
+  options:
+  - id: a
+    label: 能，视觉效果就是精确误差
+  - id: b
+    label: 不能，本场景投影与拟合误差不等于独立验证精度
+  - id: c
+    label: 能，只要颜色一致
+  correct: b
+- id: intrinsics_source
+  prompt: 实验四的内参能直接用于本实验的哪张图像？
+  required: true
+  kind: choice
+  options:
+  - id: a
+    label: 任意相机拍摄的图像
+  - id: b
+    label: 同一相机、镜头及分辨率的未校正原图
+  - id: c
+    label: 已经去畸变后又套用原畸变参数的图像
+  correct: b
+- id: analysis
+  prompt: 观察点云投影和 TF 坐标系，说明传感器的位置关系、误差现象和改进办法。
+  required: false
+  kind: text
+workflow: single_snapshot

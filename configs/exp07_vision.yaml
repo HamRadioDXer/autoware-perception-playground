@@ -1,0 +1,72 @@
+experiment_code: EXP07
+version: exp07-vision-2026.10-v2
+title: 相机目标与车道线感知实验
+acceptance_mode: offline
+steps:
+  - {code: data, name: 准备数据}
+  - {code: annotate, name: 标注数据}
+  - {code: train, name: 训练模型}
+  - {code: evaluate, name: 测试识别}
+  - {code: lane, name: 车道线体验}
+  - {code: submit, name: 答题提交}
+model: yolo26n
+lane_model: ufldv2_culane_res18
+weights: {data: 20, training: 20, testing: 10, lane: 10, questions: 10}
+teacher_weights: {annotation: 10, recognition: 10, analysis: 10}
+pass_score: 80
+minimum_images: 20
+minimum_class_train_images: 5
+minimum_class_validation_images: 2
+minimum_class_test_images: 2
+split: {train: 0.7, validation: 0.15, test: 0.15, seed: 42}
+training: {epochs: 30, max_epochs: 100, image_size: 640, batch_size: 4, patience: 10, seed: 42}
+limits: {max_images: 2000, max_image_bytes: 20971520, max_dataset_bytes: 4294967296, max_classes: 80, min_free_bytes: 2147483648}
+automatic_rubric:
+  - {id: image_integrity, name: 图片与材料完整性, max_score: 5, reason: 后台成功解析图片并核验材料哈希}
+  - {id: annotation_complete, name: 标注确认, max_score: 5, reason: 所有图片完成有效框标注或明确确认为无目标}
+  - {id: class_consistency, name: 类别一致性, max_score: 5, reason: 标签类别映射一致且各类别具备有效实例}
+  - {id: independent_split, name: 独立数据划分, max_score: 5, reason: 固定训练、验证与测试集合，重复内容不跨集合}
+  - {id: training_started, name: 训练配置与输入快照, max_score: 5, reason: 使用允许的预训练模型和冻结的数据快照启动训练}
+  - {id: training_completed, name: 完成真实训练, max_score: 10, reason: 后台训练成功完成并保存真实训练日志与学习曲线}
+  - {id: model_integrity, name: 模型产物可用, max_score: 5, reason: 模型权重及类别映射完整且通过后台加载核验}
+  - {id: heldout_evaluation, name: 独立测试评估, max_score: 5, reason: 在本次固定测试集上计算真实指标，未使用训练或验证帧替代}
+  - {id: inference_completed, name: 使用本次模型识别, max_score: 5, reason: 使用本次训练模型执行识别并保存图像与结构化检测结果}
+  - {id: lane_run, name: 车道线识别运行, max_score: 5, reason: 使用 UFLDv2 对道路样例完成真实推理}
+  - {id: lane_observation, name: 车道线结果观察, max_score: 5, reason: 保存关联运行和图像的车道线观察记录}
+  - {id: questions, name: 实验理解, max_score: 10, reason: 五道客观题，每题两分}
+teacher_rubric:
+  - {id: annotation, name: 标注质量, max_score: 10, prompt: 检查漏标、错类、框的紧致性及无目标图片确认，结合实际标注填写理由。}
+  - {id: recognition, name: 识别效果, max_score: 10, prompt: 查看固定测试集指标与代表图，结合类别难度、漏检和误检填写理由。}
+  - {id: analysis, name: 实验分析, max_score: 10, prompt: 检查数据选择、训练现象、失败案例和改进分析，填写具体理由。}
+answers:
+  - id: annotation
+    kind: choice
+    required: true
+    prompt: 标注新类别时，哪种做法最可靠？
+    options: [{id: a, label: 只标容易识别的目标}, {id: b, label: 一致标注所有可见目标，明确确认无目标图片}, {id: c, label: 直接把模型预测全部当作真值}]
+    correct: b
+  - id: split
+    kind: choice
+    required: true
+    prompt: 为什么训练集与独立测试集不能包含相同图片？
+    options: [{id: a, label: 避免数据泄漏导致效果被高估}, {id: b, label: 降低文件大小}, {id: c, label: 让测试耗时更长}]
+    correct: a
+  - id: transfer
+    kind: choice
+    required: true
+    prompt: 用预训练权重只训练自定义类别后，能否保证保留原来全部类别？
+    options: [{id: a, label: 一定能保留全部原类别}, {id: b, label: 原类别自动变成新类别}, {id: c, label: 不能保证，需明确类别映射及保留旧类的训练数据与评测}]
+    correct: c
+  - id: metrics
+    kind: choice
+    required: true
+    prompt: 提高检测置信阈值通常会带来哪种取舍？
+    options: [{id: a, label: 误检可能减少，漏检可能增加}, {id: b, label: 所有指标必然提高}, {id: c, label: 无需再做独立测试}]
+    correct: a
+  - id: overfitting
+    kind: choice
+    required: true
+    prompt: 训练效果持续改善，但独立测试中的新场景识别变差，应该如何处理？
+    options: [{id: a, label: 只增加训练轮数直到训练误差为零}, {id: b, label: 将测试图片加入训练并继续用同一测试集报告效果}, {id: c, label: 考虑过拟合，补充多场景训练样本并保留独立测试集重新评估}]
+    correct: c
+  - {id: analysis, kind: text, required: true, prompt: 结合自己的数据和至少一个误检或漏检案例，说明标注、训练、测试结果与下一步改进；并描述一处车道线识别现象。}

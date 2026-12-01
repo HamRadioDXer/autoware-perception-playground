@@ -1,0 +1,42 @@
+vehicle:
+  id: CAR-01
+  name: 自动驾驶教学车01
+  computer_ip: 192.168.10.10
+
+sensors:
+  - {id: cam_front, type: camera, name: 前视相机, required: true, mount_position: front}
+  - {id: cam_front_left, type: camera, name: 左前相机, required: true, mount_position: front_left}
+  - {id: cam_front_right, type: camera, name: 右前相机, required: true, mount_position: front_right}
+  - {id: cam_rear_left, type: camera, name: 左后相机, required: true, mount_position: rear_left}
+  - {id: cam_rear_right, type: camera, name: 右后相机, required: true, mount_position: rear_right}
+  - {id: cam_rear, type: camera, name: 后视相机, required: true, mount_position: rear}
+  - {id: lidar_main, type: lidar, name: 主激光雷达, required: true, mount_position: roof}
+  - {id: imu_main, type: imu, name: IMU, required: true, mount_position: center}
+  - {id: gnss_main, type: gnss, name: GNSS/RTK, required: true, mount_position: roof}
+  - {id: can_main, type: can, name: CAN总线, required: true, mount_position: chassis}
+
+topology:
+  nodes:
+    - {id: computer, type: computer, x: 50, y: 50}
+    - {id: cam_front, type: camera, x: 50, y: 6}
+    - {id: cam_front_left, type: camera, x: 20, y: 18}
+    - {id: cam_front_right, type: camera, x: 80, y: 18}
+    - {id: lidar_main, type: lidar, x: 50, y: 27}
+    - {id: imu_main, type: imu, x: 40, y: 48}
+    - {id: gnss_main, type: gnss, x: 60, y: 37}
+    - {id: can_main, type: can, x: 50, y: 82}
+    - {id: cam_rear_left, type: camera, x: 20, y: 82}
+    - {id: cam_rear_right, type: camera, x: 80, y: 82}
+    - {id: cam_rear, type: camera, x: 50, y: 96}
+  edges:
+    - {from: cam_front, to: computer, link: ethernet}
+    - {from: cam_front_left, to: computer, link: ethernet}
+    - {from: cam_front_right, to: computer, link: ethernet}
+    - {from: cam_rear_left, to: computer, link: ethernet}
+    - {from: cam_rear_right, to: computer, link: ethernet}
+    - {from: cam_rear, to: computer, link: ethernet}
+    - {from: lidar_main, to: computer, link: ethernet}
+    - {from: imu_main, to: computer, link: serial}
+    - {from: gnss_main, to: computer, link: serial}
+    - {from: can_main, to: computer, link: can}
+

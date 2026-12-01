@@ -1,0 +1,194 @@
+METEOR 双 DLA 实时输入适配
+更新日期：2026-11-23
+
+一、程序做什么
+
+meteor_dla_live 从 Camera Hub 的 meteor_tap 共享内存读取多路图像，
+调用已经用于数据集版本的 Hybrid 推理核心：
+8 路 RGB CHW uint8 图像 → CUDA 归一化 → DLA0/DLA1 各处理 4 路
+→ GPU 后续网络 → 原始输出 → C++ 解码 → 结果共享内存。
+
+相机采集、图像转换、选帧、推理、解码、回放工具和结果读取都是原生
+C++/CUDA。run_dla_live.sh 仅负责启动进程，不调用 Python。
+程序遵循当前 nvpmodel 设置，兼容 MAXN/40W，不修改功率或时钟。
+
+现有 Camera Hub 的图像路径为：
+GMSL/CSI → nvv4l2camerasrc UYVY NVMM → VIC 转 RGBA NVMM
+→ libmeteor_tap.so 缩放/可选去畸变 → 768×432 RGB CHW 共享内存。
+该路径中的去畸变、缩放和 CHW 排列仍由已有 CUDA tap 完成。
+
+二、启动
+
+双 DLA 实时入口已经完成编译、回放验收和安装。
+启动器位于 /home/jetson/meteor/run_dla_live.sh，三个 C++ 运行文件
+位于 /home/jetson/meteor/out/dla_live_cpp_v1/bin/。
+
+在 Orin 上：
+  cd /home/jetson/meteor
+  ./run_dla_live.sh check
+  ./run_dla_live.sh replay
+
+replay 是 30 秒的原生回放测试，走与相机相同的输入共享内存和双 DLA
+推理入口；它不是对真实摄像头出图、同步或识别精度的验收。
+终端打印统计及报告目录。默认不渲染视频，避免把显示和编码加入主循环。
+
+运行中在另一个终端读取结果：
+  ./run_dla_live.sh read /meteor_dla_replay_result
+
+真实相机启动格式：
+  ./run_dla_live.sh camera --assets /实际实车引擎目录 --rig /实际实车rig.json
+
+以上实车路径是待提供的参数，不是已经存在的文件。
+需先启动各路 Camera Hub + libmeteor_tap.so，并完成下面的标定准备。
+当前附带 out/dla_live_cpp_v1 的引擎包标记为 dataset_replay，
+相机模式会拒绝它；不能通过把回放 JSON 改名来替代实车标定。
+
+三、实时性与缺帧处理
+
+最多两组输入/输出缓冲，DLA 前段和上一组 GPU 后段重叠。
+每次准备推理时重新选取最新有效帧，不积压摄像头的全部 30 FPS 图像。
+统计 skipped_source_frames_sum_across_cameras 是各相机跳过的源帧数之和，
+不是推理结果丢失数量。
+
+每个已配置相机都必须提供身份、来源、启动实例、时间戳有效的数据。
+已配置相机缺失、数据过期、时间戳异常或组内/组间偏差超过配置时，
+暂停这一组推理；不会用黑图假装这路相机正常。
+rig 明确声明 absent 的模型槽位可以填零，但其几何仍须匹配引擎。
+这种固定缺相机配置需要另做实车模型效果验证。
+
+一段时间没有完整有效输入时退出并报告 INPUT_TIMEOUT。
+--idle-timeout 可调整该时间，默认 15 秒。
+车速不可用时使用 rig.default_speed_mps，并设置 DEGRADED_SPEED 标志；
+下游必须检查该标志，不能把降级轨迹当作已验证规划。
+
+四、标定与来源约束
+
+引擎的 Lift 投影参数已固化。实车需要按实际光学模型、相机安装位姿、
+图像变换和输入槽位重新生成投影数据及相应 GPU 引擎。
+是否可复用当前 DLA 主干还须验证图像分布、量化精度和模型输入契约。
+
+assets.json 必须包含：
+  calibration_domain: dataset_replay 或 vehicle
+  camera_order: 固定的 8 路模型顺序
+  files: 以下五个文件及各自 SHA256
+    backbone_b4_dla_int8.engine
+    gpu_tail_int8.engine
+    libmeteor_lift.so
+    libdla_normalize.so
+    calibration.json
+
+calibration.json.cams 的每路包含 K[3][3] 和 T_ego_cam[4][4]。
+K 必须对应实际送入模型的 768×432 针孔图像。
+T_ego_cam 表示相机光学坐标到模型 ego 坐标的变换。
+图像的裁剪、去畸变和相机朝向必须与这些参数一致。
+哈希和数值检查用于防止配置混用，不能代替物理标定验收。
+
+rig.json 必须声明：
+  input_kind: replay 或 camera
+  calibration_sha256: 与引擎包 calibration.json 的 SHA256 一致
+  manifest: 可选，从已有场景读取各路几何
+  max_age_ms / group_skew_ms / inter_group_max_ms / speed_max_age_ms
+  slots: 每个槽位的 shm、source、group、absent、K、T_ego_cam
+
+source 在回放模式必须为 replay，实车模式必须为对应的 videoN。
+实时输入还会检查共享内存中实际的 slot_name 和 source。
+实车的每个 source 和 shm 必须唯一。
+时间分组最多两组；实际接线与同步关系需要实测后填写。
+时间戳采用 Camera Hub 的单调时钟 PTS，不等同于曝光 SOF。
+
+顺序：
+  CAM_FRONT_WIDE, CAM_FRONT_LEFT, CAM_FRONT_RIGHT, CAM_BACK_WIDE,
+  CAM_BACK_LEFT, CAM_BACK_RIGHT, CAM_FRONT_NARROW, CAM_BACK_NARROW
+
+五、结果和性能口径
+
+默认输出 /meteor_dla_result，兼容 live/include/meteor_live_shm.h ABI 1。
+包括物体、尺寸/朝向、预测轨迹、ego 候选轨迹选中结果、交通灯概率、
+BEV 类别图，以及每路相机帧号、时间戳、缺失状态和车速降级标志。
+它是共享内存输出，尚未增加 Autoware ROS 2 发布桥或车辆控制接口。
+19 个模型输出仍全部推理并回传；共享内存发布其中既有 ABI 支持的字段。
+解码前显式处理 FP16，不把 FP16 地址当作 float32 使用。
+
+结果读取者必须检查 owner_pid/boot_id、publish_ts_ns、cam_state 和 degraded。
+自带 meteor_dla_read 默认拒绝退出的写进程和超过 500ms 的旧结果；
+--allow-stale 仅用于离线查看诊断，不能用于在线控制。
+
+报告指标：
+  throughput_fps：整个运行窗口，包含等待第一组输入的时间。
+  steady_result_hz：第一条到最后一条结果之间的发布频率。
+  admission_to_outputs_ms：选帧开始至 19 个原始输出就绪。
+  oldest_pts_to_publish_ms：实际使用的最老相机 PTS 至解码结果发布。
+  prefix_ms：选帧复制、上传、归一化和双 DLA 前段。
+  gpu_tail_and_output_ms：GPU 后段和输出回传。
+  decode_publish_ms：选定输出的类型转换、解码和发布。
+  dla_irq_delta：运行窗口内两个 DLA 的硬件中断增量。
+
+延迟统计最多保留最近 4096 次；默认不会无限保存全部图像或原始输出。
+--trace 与 --report DIR 可保存每次推理的时间戳和耗时。
+--reference 仅用于逐帧一致性验证，其同步读盘和比较耗时包含在发布
+频率内，因此不得拿该运行的吞吐率当实时性能。
+
+六、编译和验收
+
+  cmake -S /home/jetson/meteor/deploy/dla_cpp \
+    -B /home/jetson/meteor/build_dla_live_cpp -DCMAKE_BUILD_TYPE=Release
+  cmake --build /home/jetson/meteor/build_dla_live_cpp \
+    --target meteor_dla_live meteor_dla_replay meteor_dla_read live_contract_test -j4
+  ctest --test-dir /home/jetson/meteor/build_dla_live_cpp --output-on-failure
+
+源码修改、重新编译及验收通过后，可用以下命令重新安装：
+  cd /home/jetson/meteor
+  install -m 0755 build_dla_live_cpp/meteor_dla_live \
+    build_dla_live_cpp/meteor_dla_replay build_dla_live_cpp/meteor_dla_read \
+    out/dla_live_cpp_v1/bin/
+  install -m 0755 deploy/dla_cpp/run_dla_live.sh run_dla_live.sh
+
+2026-11-23 最终源码与二进制验收（当前 MAXN）：
+  1. 28 项契约/共享内存检查通过，包括原 inode 上重建共享内存后的
+     slot/source/boot 身份复核；CTest 1/1 通过。
+  2. 实时共享内存入口逐帧回放 147 帧，19×147=2793 个原始输出张量
+     与既有 C++ 数据集版本逐字节完全一致，0 差异、0 重复、0 缺帧。
+     运行窗口 DLA0/DLA1 中断均增加 149。中断数可能包含额外事件，
+     不把中断总数直接当作相机帧数。
+  3. 30 秒固定频率回放：377 次推理成功，稳定发布 14.6463 Hz。
+     前 4.257 秒用于等待回放源解码和开始输入，因此整个窗口平均为
+     12.5478 FPS。推理选帧到原始输出延迟中位数 85.890 ms，
+     P95 86.494 ms；源 PTS 到解码结果发布中位数 113.481 ms，
+     P95 127.787 ms；解码与发布中位数 9.432 ms。
+     两个 DLA 中断均增加 379，现场读取结果 fresh=true，未发生车速降级。
+     这些数值是回放测试，不是 6 路真实摄像头完整感知链路的测量值。
+  4. 缺少一个已配置相机：0 次推理，超时退出；输入进程暂停：结果
+     停止推进且读者拒绝旧结果；恢复输入：重新发布；输入进程退出：
+     检测到 writer_dead 并超时退出。故障用例的非零退出是预期行为。
+  5. 相机模式拒绝使用 dataset_replay 引擎包。
+  6. 原 run_dla.sh 和 out/dla_cpp_v3/bin/meteor_dla 的哈希检查通过。
+
+验收证据：
+  /home/jetson/meteor/out/dla_live_validation_v1_01/
+  /home/jetson/meteor/out/dla_live_replay_20261123T083220Z_8741/
+
+七、本次真实摄像头检查
+
+断电接线后重新开机，GMSL 第一组锁定掩码 0xF，第二组 0xA，
+video0、1、2、3、5、7 都曾单独抓到真实图像。
+输入为 1920×1080 UYVY，经 VIC 和 tap 得到 768×432 RGB CHW。
+未加载实际去畸变 LUT，保存的图像仅用于接线和画面检查。
+
+不能仅凭出图与 Hub 的约 30 FPS 就认定采集完全健康：
+  - video3 在 6 路同时采集时约 18 秒只提交 24 个缓冲，后续单路
+    V4L2 复测仍超时；取得的 20 个缓冲全部带 ERROR 且时间戳为零。
+  - video1 在五路底层取流测试中，200 个出队缓冲包含 150 个正常
+    缓冲及 50 个 ERROR 缓冲。该比例不是已测定的真实图像丢帧率。
+    随后的单路复测为 150 个正常缓冲和 79 个 ERROR 缓冲，说明错误
+    也可在单路取流时出现，不能简单归因于六路并发。
+  - video0、2、5、7 在同次底层取流中各取得 150 个正常缓冲，
+    没有观察到 ERROR 标志。这属于短时检查，尚未进行长期稳定性验收。
+  - 间隔 500 ms 启动各相机未修复 video3。
+
+内核记录了 corr_err 与 2500 ms 采集超时，问题已复现到 V4L2/VI
+采集层。现有证据不能进一步认定为某一根线、供电或某个驱动函数。
+真实相机通道映射、内外参和安装状态仍待确认；尚未用实际标定重编
+GPU Lift 投影引擎，也没有把实验室画面当作已标定的实车 BEV 输出。
+
+摄像头证据（图像、各路报告、底层 V4L2 日志和设备树快照）：
+  /home/jetson/meteor/out/camera_probe_coldboot_20261123T0827Z/

@@ -1,0 +1,24 @@
+[Unit]
+Description=Autonomous teaching controlled MCAP manager
+After=network-online.target teaching-sensor-agent.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=teaching
+Group=teaching
+Environment=ROS_DOMAIN_ID=0
+Environment=ROS_LOCALHOST_ONLY=1
+Environment=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+Environment=ROS_LOG_DIR=/tmp/autonomous_teaching_platform/ros-log
+ExecStart=/bin/bash -lc 'source /opt/ros/humble/setup.bash && source /opt/autonomous_teaching_platform/ros2_ws/install/setup.bash && exec ros2 run teaching_bag_manager teaching_bag_manager_node --ros-args --params-file /opt/autonomous_teaching_platform/ros2_ws/src/teaching_bag_manager/config/capture.yaml -p root_directory:=/opt/autonomous_teaching_platform/data/experiments -p job_root:=/tmp/teaching_bag_manager -p allowed_output_root:=/opt/autonomous_teaching_platform/data/experiments'
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=false
+ReadWritePaths=/tmp/teaching_bag_manager /opt/autonomous_teaching_platform/data/experiments
+
+[Install]
+WantedBy=multi-user.target

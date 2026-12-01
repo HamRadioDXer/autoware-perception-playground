@@ -1,0 +1,13 @@
+services:
+  kalibr-teaching:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.teaching
+    image: kalibr-teaching:latest
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_QPA_PLATFORM=xcb
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - ${HOME}/bags:/data/bags:ro
+    network_mode: host

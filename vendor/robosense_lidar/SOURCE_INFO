@@ -1,0 +1,5 @@
+source=/home/jetson/aw_driver/robosense_lidar
+copied_at=2026-10-27
+packages=rslidar_msg,rslidar_sdk
+original_source_unchanged=true
+build_adapted_file=rslidar_sdk/src/rs_driver/cmake/rs_driverConfig.cmake

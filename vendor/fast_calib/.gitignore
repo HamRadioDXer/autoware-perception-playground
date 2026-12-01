@@ -1,0 +1,16 @@
+build/
+install/
+log/
+
+calib_data/*
+!calib_data/.gitkeep
+output/*
+!output/.gitkeep
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+calibration_report/
+*.tmp

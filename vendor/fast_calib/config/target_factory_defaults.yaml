@@ -1,0 +1,17 @@
+# FAST-Calib2 calibration board factory defaults
+# Reflective annular target geometry shipped with the standard calibration board.
+# GUI "Restore Factory Defaults" loads this file for Target Parameters only.
+
+marker_size: 0.20
+delta_width_qr_center: 0.55
+delta_height_qr_center: 0.35
+delta_width_circles: 0.5
+delta_height_circles: 0.4
+circle_radius: 0.12
+annulus_half_width: 0.025
+board_width: 1.4
+board_height: 1.0
+board_roi_margin: 0.08
+board_roi_depth: 0.12
+auto_roi_voxel_leaf: 0.01
+annulus_voxel_leaf: 0.005

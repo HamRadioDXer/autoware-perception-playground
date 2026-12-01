@@ -1,0 +1,9 @@
+# FAST-Calib2 GUI — Python dependencies
+# Install with:  pip install -r scripts/requirements_gui.txt
+
+PyQt5>=5.12
+scipy>=1.7
+PyYAML>=5.4
+open3d>=0.16
+numpy>=1.20
+opencv-python>=4.5

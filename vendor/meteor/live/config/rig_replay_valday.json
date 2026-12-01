@@ -1,0 +1,17 @@
+{
+  "manifest": "/home/jetson/meteor/data/valday/Pct6CqsV_2026-01-23T15-26-01+0900_142/manifest.json",
+  "max_age_ms": 150,
+  "group_skew_ms": 10,
+  "speed_max_age_ms": 200,
+  "default_speed_mps": 0,
+  "slots": {
+    "CAM_FRONT_WIDE":   {"shm": "/meteor_cam_CAM_FRONT_WIDE",   "group": "A"},
+    "CAM_FRONT_NARROW": {"shm": "/meteor_cam_CAM_FRONT_NARROW", "group": "A"},
+    "CAM_FRONT_LEFT":   {"shm": "/meteor_cam_CAM_FRONT_LEFT",   "group": "A"},
+    "CAM_FRONT_RIGHT":  {"shm": "/meteor_cam_CAM_FRONT_RIGHT",  "group": "A"},
+    "CAM_BACK_WIDE":    {"shm": "/meteor_cam_CAM_BACK_WIDE",    "group": "B"},
+    "CAM_BACK_LEFT":    {"shm": "/meteor_cam_CAM_BACK_LEFT",    "group": "B"},
+    "CAM_BACK_RIGHT":   {"shm": "/meteor_cam_CAM_BACK_RIGHT",   "group": "B"},
+    "CAM_BACK_NARROW":  {"absent": true, "pose_from": "CAM_BACK_WIDE"}
+  }
+}

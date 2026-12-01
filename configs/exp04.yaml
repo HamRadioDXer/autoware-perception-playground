@@ -1,0 +1,67 @@
+experiment_code: EXP04
+title: 单目相机标定试验
+version: exp04-2026.09-v1
+total_score: 100
+model: pinhole-radtan
+board: {tagCols: 7, tagRows: 7, tagSize: 0.08, tagSpacing: 0.3}
+resolution: [1920, 1080]
+min_train: 30
+max_train: 80
+full_count: 40
+min_validation: 10
+validation_fraction: 0.2
+min_validation_success: 0.9
+min_zones: 6
+pass_score: 80
+max_capture_sec: 180
+max_dataset_bytes: 21474836480
+split_block_sec: 2.0
+split_guard_sec: 0.5
+thresholds:
+  training_rms: {excellent: 0.8, pass: 1.5}
+  validation_rms: {excellent: 1.0, pass: 2.0}
+  validation_p95: {excellent: 2.0, pass: 4.0}
+weights: {model: 4, board: 6, count: 10, zones: 12, distances: 4, tilts: 4, artifacts: 5, training_rms: 15, validation_rms: 20, validation_p95: 10, questions: 10}
+steps:
+  - {code: configure, title: 参数配置}
+  - {code: data, title: 数据准备}
+  - {code: select, title: 样本精选}
+  - {code: validate, title: 标定验证}
+  - {code: submit, title: 答题提交}
+cameras:
+  - {id: camera1, name: 单目标定相机, topic: /sensing/camera/camera1/image_raw, msg_type: sensor_msgs/msg/Image}
+answers:
+  - id: board_spacing
+    prompt: 标签边长为 0.08 米、tagSpacing 为 0.3 时，标签间的实际间隙是多少？
+    required: true
+    kind: choice
+    options: [{id: a, label: '0.3 米'}, {id: b, label: '0.024 米'}, {id: c, label: '0.08 米'}]
+    correct: b
+  - id: camera_model
+    prompt: 本实验 pinhole-radtan 模型描述什么？
+    required: true
+    kind: choice
+    options: [{id: a, label: 针孔投影和径向/切向畸变}, {id: b, label: 任意鱼眼模型}, {id: c, label: 相机与激光雷达之间的外参}]
+    correct: a
+  - id: coverage
+    prompt: 大量重复的居中、正对标定板图像能否替代多位置、多距离、多倾角采集？
+    required: true
+    kind: choice
+    options: [{id: a, label: 可以，只要帧数足够}, {id: b, label: 可以，只要图像清晰}, {id: c, label: 不可以，需要多样视角约束参数}]
+    correct: c
+  - id: reprojection
+    prompt: 本实验的像素重投影 RMS 如何计算？
+    required: true
+    kind: choice
+    options: [{id: a, label: 残差向量先求均值再求模}, {id: b, label: 'sqrt(mean(dx²+dy²))'}, {id: c, label: 只取最大的横向误差}]
+    correct: b
+  - id: holdout
+    prompt: 独立验证帧为什么不能参与内参求解？
+    required: true
+    kind: choice
+    options: [{id: a, label: 检查已求得参数在未参与拟合图像上的表现}, {id: b, label: 避免生成报告}, {id: c, label: 验证时需要重新拟合内参来降低误差}]
+    correct: a
+  - id: analysis
+    prompt: 根据覆盖与验证结果，说明本次实验的不足以及你下一次会怎样补采。
+    required: false
+    kind: text

@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "source": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "preview": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "bitrate": 2000000
+  },
+  "channels": [
+    {
+      "id": "video0",
+      "expected_device_name": "vi-output, sg_imx390 9-0041"
+    },
+    {
+      "id": "video1",
+      "expected_device_name": "vi-output, sg_imx390 9-0042"
+    },
+    {
+      "id": "video2",
+      "expected_device_name": "vi-output, sg_imx390 9-0043"
+    },
+    {
+      "id": "video3",
+      "expected_device_name": "vi-output, sg_imx390 9-0044"
+    },
+    {
+      "id": "video4",
+      "expected_device_name": "vi-output, sg_imx390 10-0041",
+      "reserved": true,
+      "retry_seconds": 20,
+      "presence": {
+        "i2c_bus": 10,
+        "deserializer_address": "0029",
+        "link": 0
+      }
+    },
+    {
+      "id": "video5",
+      "expected_device_name": "vi-output, sg_imx390 10-0042",
+      "reserved": true,
+      "retry_seconds": 20,
+      "presence": {
+        "i2c_bus": 10,
+        "deserializer_address": "0029",
+        "link": 1
+      }
+    }
+  ],
+  "recording": {
+    "enabled": true,
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "jpeg_quality": 95
+  }
+}

@@ -1,0 +1,102 @@
+# These defaults match the teaching platform contract. Override them for the
+# actual vehicle after checking `ros2 topic list -t`; no online state is assumed.
+acquisition_mode: ros2_topics
+
+sensors:
+  cam_front:
+    topic: /camera0/image_raw
+    msg_type: sensor_msgs/msg/Image
+    min_hz: 20.0
+    max_hz: 40.0
+    timeout_ms: 2000
+    window_size: 30
+  cam_front_left:
+    topic: /camera1/image_raw
+    msg_type: sensor_msgs/msg/Image
+    min_hz: 20.0
+    max_hz: 40.0
+    timeout_ms: 2000
+    window_size: 30
+  cam_front_right:
+    topic: /camera2/image_raw
+    msg_type: sensor_msgs/msg/Image
+    min_hz: 20.0
+    max_hz: 40.0
+    timeout_ms: 2000
+    window_size: 30
+  cam_rear_left:
+    topic: /camera3/image_raw
+    msg_type: sensor_msgs/msg/Image
+    min_hz: 20.0
+    max_hz: 40.0
+    timeout_ms: 2000
+    window_size: 30
+  cam_rear_right:
+    topic: /camera4/image_raw
+    msg_type: sensor_msgs/msg/Image
+    min_hz: 20.0
+    max_hz: 40.0
+    timeout_ms: 2000
+    window_size: 30
+  cam_rear:
+    topic: /camera5/image_raw
+    msg_type: sensor_msgs/msg/Image
+    min_hz: 20.0
+    max_hz: 40.0
+    timeout_ms: 2000
+    window_size: 30
+  lidar_main:
+    topic: /rslidar_points
+    msg_type: sensor_msgs/msg/PointCloud2
+    min_hz: 8.0
+    max_hz: 20.0
+    timeout_ms: 2000
+    window_size: 20
+  imu_main:
+    topic: /sensing/imu/imu_data
+    msg_type: sensor_msgs/msg/Imu
+    min_hz: 45.0
+    max_hz: 400.0
+    timeout_ms: 1000
+    window_size: 100
+  gnss_main:
+    topic: /rtk_nav_fix_data
+    msg_type: sensor_msgs/msg/NavSatFix
+    min_hz: 1.0
+    max_hz: 60.0
+    timeout_ms: 3000
+    window_size: 20
+    check_mode: connectivity
+  can_main:
+    topic: /from_can_bus
+    msg_type: can_msgs/msg/Frame
+    interface: can0
+    min_hz: 1.0
+    timeout_ms: 3000
+    window_size: 20
+    check_mode: connectivity
+    read_only: true
+
+network_checks:
+  - interface: eth1
+    expected_ip: 192.168.176.202/24
+    diagnostic_topic: /teaching/diagnostics/interfaces
+    diagnostic_name: network/eth1
+    diagnostic_timeout_ms: 2000
+  - target: 192.168.1.201
+    name: lidar_main
+    ping: false
+
+serial_checks:
+  - device: /dev/ttyUSB0
+    baudrate: 460800
+    probe_mode: stat_only
+    diagnostic_topic: /teaching/diagnostics/interfaces
+    diagnostic_name: serial//dev/ttyUSB0
+    diagnostic_timeout_ms: 2000
+
+time_sync:
+  mode: ros_timestamp
+  excellent_ms: 5.0
+  pass_ms: 20.0
+  block_submission_on_failure: true

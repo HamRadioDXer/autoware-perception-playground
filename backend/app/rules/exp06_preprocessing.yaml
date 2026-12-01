@@ -1,0 +1,7 @@
+version: exp06-preprocessing-v1
+title: 点云预处理练习
+parameters:
+  voxel_size: {default: 0.3, min: 0.05, max: 1.0, step: 0.05, label: 降采样体素边长, unit: m, help: 每个空间体素保留一个代表点。越大点数越少、计算越快，但小目标细节也更容易丢失。}
+  ground_height: {default: 0.15, min: 0.05, max: 0.5, step: 0.05, label: 地面高度容差, unit: m, help: 地面判断的最小高度容差；过大可能把低矮障碍一起去除。}
+  general_max_slope: {default: 8.0, min: 1.0, max: 20.0, step: 1.0, label: 全局最大坡度, unit: '°', help: 相对传感器原点的地面坡度范围；增大可适应坡道，也可能误删障碍。}
+  local_max_slope: {default: 6.0, min: 1.0, max: 15.0, step: 1.0, label: 局部最大坡度, unit: '°', help: 同一射线上相邻点的坡度阈值；过小可能残留起伏地面，过大可能吞掉路缘。}

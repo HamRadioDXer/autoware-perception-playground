@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import {computed} from 'vue'
+const props=defineProps<{history:Array<Record<string,number>>}>()
+const keys=computed(()=>{const all=new Set(props.history.flatMap(Object.keys));return [...all].filter(k=>/loss|mAP|precision|recall/.test(k)).slice(0,8)})
+function points(key:string){const rows=props.history.map((r,i)=>({x:i,y:r[key]})).filter((r):r is {x:number;y:number}=>typeof r.y==='number'&&Number.isFinite(r.y));const max=Math.max(.01,...rows.map(r=>r.y)),min=Math.min(0,...rows.map(r=>r.y));return rows.map(r=>`${34+r.x/Math.max(1,props.history.length-1)*290},${116-(r.y-min)/(max-min)*90}`).join(' ')}
+const label=(key:string)=>({'train/box_loss':'训练 · 目标框损失','train/cls_loss':'训练 · 类别损失','train/dfl_loss':'训练 · 分布焦点损失','val/box_loss':'验证 · 目标框损失','val/cls_loss':'验证 · 类别损失','val/dfl_loss':'验证 · 分布焦点损失','metrics/precision(B)':'查准率','metrics/recall(B)':'召回率','metrics/mAP50(B)':'mAP@0.50','metrics/mAP50-95(B)':'mAP@0.50–0.95'}[key]??key)
+const latest=(key:string)=>props.history.at(-1)?.[key]?.toFixed(4)??'—'
+</script>
+<template><div v-if="history.length" class="training-curves"><figure v-for="(key,i) in keys" :key="key"><figcaption><span>{{label(key)}}</span><strong>{{latest(key)}}</strong></figcaption><svg viewBox="0 0 350 142" role="img" :aria-label="key+' 训练曲线'"><path d="M34 16V116H330" stroke="#cdd9e9" fill="none"/><path d="M34 66H330" stroke="#e5edf5" stroke-dasharray="4"/><polyline :points="points(key)" fill="none" :stroke="i%2?'#0d9e8d':'#2466db'" stroke-width="2.5"/><text x="34" y="135">第 1 轮</text><text x="273" y="135">第 {{history.length}} 轮</text></svg></figure></div><div v-else class="curves-empty">训练开始后显示每轮损失、查准率、召回率和 mAP。</div></template>
+<style scoped>.training-curves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}figure{margin:0;padding:16px;background:#fff;border:1px solid #dce5f0;border-radius:12px}figcaption{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#62738b}figcaption strong{color:#1c3658;font-size:18px}svg{width:100%;display:block}text{fill:#75879d;font-size:14px}.curves-empty{min-height:180px;display:grid;place-items:center;padding:24px;background:#f3f7fc;border-radius:12px;font-size:15px;color:#6c7d93}@media(max-width:850px){.training-curves{grid-template-columns:1fr}}
+</style>

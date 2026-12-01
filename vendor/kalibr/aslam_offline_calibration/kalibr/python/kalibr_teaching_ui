@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+import sys
+import os
+
+# Allow running from source tree before install
+_pkg = os.path.join(os.path.dirname(__file__), "..", "python")
+if os.path.isdir(_pkg):
+    sys.path.insert(0, os.path.abspath(_pkg))
+
+from kalibr_teaching_qt.qt_bootstrap import prepare_pyqt_environment
+
+prepare_pyqt_environment()
+
+from kalibr_teaching_qt.main import main
+
+if __name__ == "__main__":
+    main()

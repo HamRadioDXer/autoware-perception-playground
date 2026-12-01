@@ -1,0 +1,3 @@
+# Match the verified X86 Kalibr graph library; install only inside the bundle.
+igraph==1.0.0
+texttable==1.7.0

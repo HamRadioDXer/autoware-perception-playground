@@ -1,0 +1,357 @@
+experiment_code: EXP03
+version: exp03-2026.10-v1
+title: 激光雷达点云预处理试验
+acceptance_mode: offline
+exercises:
+- id: crop
+  name: 区域裁剪
+  description: 观察范围与目标保留
+  required: true
+  process_weight: 6
+  quality_weight: 5
+- id: downsample
+  name: 降采样对比
+  description: 体素与随机采样的空间分布
+  required: true
+  process_weight: 6
+  quality_weight: 5
+- id: statistical
+  name: 统计离群点去除
+  description: 噪声与稀疏目标的取舍
+  required: true
+  process_weight: 6
+  quality_weight: 5
+- id: ray
+  name: 射线法去地面
+  description: 地面、坡道与低矮障碍
+  required: true
+  process_weight: 6
+  quality_weight: 5
+- id: cluster
+  name: 欧式聚类
+  description: 观察目标合并与拆分
+  required: true
+  process_weight: 6
+  quality_weight: 5
+- id: pipeline
+  name: 组合流水线
+  description: 逐阶段观察处理影响
+  required: true
+  process_weight: 10
+  quality_weight: 5
+- id: radius
+  name: 半径离群点去除
+  description: 对比不同去噪方法
+  required: false
+  process_weight: 0
+  quality_weight: 0
+- id: ransac
+  name: RANSAC 地面分割
+  description: 拟合平面与射线法对比
+  required: false
+  process_weight: 0
+  quality_weight: 0
+parameters:
+  crop:
+    min_x:
+      label: X 下界
+      default: -50
+      min: -100
+      max: 100
+      step: 1
+      unit: m
+      help: 裁剪框外的点将被移除；注意保留目标。
+      integer: false
+    min_y:
+      label: Y 下界
+      default: -50
+      min: -100
+      max: 100
+      step: 1
+      unit: m
+      help: 裁剪框外的点将被移除；注意保留目标。
+      integer: false
+    min_z:
+      label: Z 下界
+      default: -4
+      min: -10
+      max: 20
+      step: 1
+      unit: m
+      help: 裁剪框外的点将被移除；注意保留目标。
+      integer: false
+    max_x:
+      label: X 上界
+      default: 50
+      min: -100
+      max: 100
+      step: 1
+      unit: m
+      help: 裁剪框外的点将被移除；注意保留目标。
+      integer: false
+    max_y:
+      label: Y 上界
+      default: 50
+      min: -100
+      max: 100
+      step: 1
+      unit: m
+      help: 裁剪框外的点将被移除；注意保留目标。
+      integer: false
+    max_z:
+      label: Z 上界
+      default: 6
+      min: -10
+      max: 20
+      step: 1
+      unit: m
+      help: 裁剪框外的点将被移除；注意保留目标。
+      integer: false
+  downsample:
+    voxel_size:
+      label: 体素边长
+      default: 0.3
+      min: 0.05
+      max: 1
+      step: 0.05
+      unit: m
+      help: 越大点数越少，小目标细节也更易丢失。
+      integer: false
+    sample_count:
+      label: 随机采样点数
+      default: 30000
+      min: 100
+      max: 300000
+      step: 100
+      unit: 点
+      help: 固定随机种子；仅在随机采样时使用。
+      integer: true
+  statistical:
+    mean_k:
+      label: 邻域点数
+      default: 20
+      min: 5
+      max: 100
+      step: 1
+      unit: 点
+      help: 用邻域平均距离判断离群点。
+      integer: true
+    stddev:
+      label: 标准差倍数
+      default: 1.0
+      min: 0.1
+      max: 5.0
+      step: 0.1
+      unit: ''
+      help: 越小去噪越强，也更容易误删稀疏目标。
+      integer: false
+  ray:
+    ground_height:
+      label: 地面高度容差
+      default: 0.15
+      min: 0.05
+      max: 0.5
+      step: 0.05
+      unit: m
+      help: 过大可能误删低矮障碍。
+      integer: false
+    general_max_slope:
+      label: 全局最大坡度
+      default: 8.0
+      min: 1.0
+      max: 20.0
+      step: 1.0
+      unit: °
+      help: 相对于传感器的地面坡度限制。
+      integer: false
+    local_max_slope:
+      label: 局部最大坡度
+      default: 6.0
+      min: 1.0
+      max: 15.0
+      step: 1.0
+      unit: °
+      help: 相邻点的局部坡度限制。
+      integer: false
+  cluster:
+    tolerance:
+      label: 聚类距离
+      default: 0.7
+      min: 0.2
+      max: 2.0
+      step: 0.1
+      unit: m
+      help: 过大合并相邻目标，过小拆散同一目标。
+      integer: false
+    voxel_size:
+      label: 搜索体素边长
+      default: 0.3
+      min: 0.1
+      max: 0.8
+      step: 0.05
+      unit: m
+      help: 聚类搜索网格；与点云降采样是不同步骤。
+      integer: false
+    min_points:
+      label: 最少点数
+      default: 10
+      min: 3
+      max: 100
+      step: 1
+      unit: 点
+      help: 增大可能忽略远处稀疏目标。
+      integer: true
+  radius:
+    radius:
+      label: 搜索半径
+      default: 0.5
+      min: 0.1
+      max: 2.0
+      step: 0.1
+      unit: m
+      help: 邻域过小可能误删稀疏目标。
+      integer: false
+    min_neighbors:
+      label: 最少邻居数
+      default: 4
+      min: 1
+      max: 30
+      step: 1
+      unit: 点
+      help: 邻居不足的点被移除。
+      integer: true
+  ransac:
+    distance:
+      label: 平面距离阈值
+      default: 0.15
+      min: 0.02
+      max: 0.5
+      step: 0.01
+      unit: m
+      help: 平面附近的点被视为地面。
+      integer: false
+    max_slope:
+      label: 最大平面倾角
+      default: 10.0
+      min: 1.0
+      max: 30.0
+      step: 1.0
+      unit: °
+      help: 防止把竖直墙面拟合为地面。
+      integer: false
+    iterations:
+      label: 最大迭代次数
+      default: 1000
+      min: 100
+      max: 3000
+      step: 100
+      unit: 次
+      help: 增加搜索次数会增加计算时间。
+      integer: true
+steps:
+- code: data
+  name: 数据准备
+- code: crop
+  name: 区域裁剪
+- code: downsample
+  name: 降采样对比
+- code: statistical
+  name: 统计离群点去除
+- code: ray
+  name: 射线法去地面
+- code: cluster
+  name: 欧式聚类
+- code: pipeline
+  name: 组合流水线
+- code: submit
+  name: 答题提交
+dataset_version: exp03-t4-v1
+data_sources: [t4_preset, pcd_upload]
+upload_extensions: [.pcd]
+practice_frame_limit: 12
+max_import_frames: 300
+display_max_points: 100000
+max_dataset_bytes: 4294967296
+min_free_bytes: 536870912
+pass_score: 80
+reference_fraction: 0.8
+seed: 314159
+coverage_distance: 0.5
+iou_threshold: 0.25
+weights:
+  data: 10
+  process: 40
+  quality: 30
+  questions: 20
+roi:
+- -50
+- -50
+- -4
+- 50
+- 50
+- 6
+answers:
+- id: crop
+  kind: choice
+  required: true
+  prompt: 裁剪点数越少是否一定越好？
+  options:
+  - id: a
+    label: 是，计算越快越好
+  - id: b
+    label: 否，还需要保留关注区域内的目标
+  - id: c
+    label: 只看点云颜色
+  correct: b
+- id: voxel
+  kind: choice
+  required: true
+  prompt: 增大降采样体素边长可能造成什么影响？
+  options:
+  - id: a
+    label: 细节减少，小目标更容易丢失
+  - id: b
+    label: 点数必然增加
+  - id: c
+    label: 不影响空间分布
+  correct: a
+- id: noise
+  kind: choice
+  required: true
+  prompt: 统计离群滤波阈值过严可能误删什么？
+  options:
+  - id: a
+    label: 只会删除噪声
+  - id: b
+    label: 只会删除地面
+  - id: c
+    label: 远处稀疏目标
+  correct: c
+- id: ground
+  kind: choice
+  required: true
+  prompt: 去地面时应特别检查什么？
+  options:
+  - id: a
+    label: 是否删除了所有点
+  - id: b
+    label: 低矮障碍、路缘和坡道是否保留合理
+  - id: c
+    label: 运行次数是否最多
+  correct: b
+- id: cluster
+  kind: choice
+  required: true
+  prompt: 聚类距离过大通常会怎样？
+  options:
+  - id: a
+    label: 相邻目标可能合并
+  - id: b
+    label: 同一目标必然更细分
+  - id: c
+    label: 自动识别车辆类别
+  correct: a
+- id: analysis
+  kind: text
+  required: true
+  prompt: 结合一次同帧对比，说明参数变化造成的影响和你的改进思路。

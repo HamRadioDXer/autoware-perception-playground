@@ -1,0 +1,25 @@
+<package format="3">
+<name>bsplines</name>
+  <description>
+     bsplines
+  </description>
+  <maintainer email="paul.furgale@mavt.ethz.ch">Paul Furgale</maintainer>
+  <version>0.0.1</version>
+  <license>BSD</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>catkin_simple</build_depend>
+
+  <build_depend>sm_common</build_depend>
+  <build_depend>sm_timing</build_depend>
+  <build_depend>sm_eigen</build_depend>
+  <build_depend>sm_kinematics</build_depend>
+  <build_depend>sparse_block_matrix</build_depend>
+  <build_depend>suitesparse</build_depend>
+  <exec_depend>catkin_simple</exec_depend>
+  <exec_depend>suitesparse</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
+

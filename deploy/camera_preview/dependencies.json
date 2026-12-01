@@ -1,0 +1,14 @@
+{
+  "target": "Jetson Linux R36.4.4 / Ubuntu 22.04 ARM64",
+  "gstreamer": "system 1.20.x",
+  "python": "system Python 3.10 + PyGObject + Soup 2.4",
+  "nice": {
+    "package": "gstreamer1.0-nice",
+    "version": "0.1.18-2",
+    "architecture": "arm64",
+    "sha256": "30ef4d0d49442fda31c2a4c699a6953c98f0375df073e4803ed87ca1e1214ec6",
+    "private_install": "var/camera-preview/deps/extracted/usr/lib/aarch64-linux-gnu/gstreamer-1.0",
+    "system_library": "libnice10 0.1.18-2",
+    "note": "Installed privately on this machine. Normal dependency installation may use the declared Ubuntu package. No JetPack/GStreamer upgrade required."
+  }
+}

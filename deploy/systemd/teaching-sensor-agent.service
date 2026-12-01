@@ -1,0 +1,27 @@
+[Unit]
+Description=Autonomous teaching sensor diagnostics agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=teaching
+Group=teaching
+SupplementaryGroups=dialout video
+Environment=ROS_DOMAIN_ID=0
+Environment=ROS_LOCALHOST_ONLY=1
+Environment=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+Environment=ROS_LOG_DIR=/tmp/autonomous_teaching_platform/ros-log
+ExecStart=/bin/bash -lc 'source /opt/ros/humble/setup.bash && source /opt/autonomous_teaching_platform/ros2_ws/install/setup.bash && exec ros2 run teaching_sensor_agent teaching_sensor_agent_node --ros-args --params-file /opt/autonomous_teaching_platform/ros2_ws/src/teaching_sensor_agent/config/sensors.yaml -p snapshot_path:=/tmp/teaching_sensor_agent/status.json'
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=false
+ReadWritePaths=/tmp/teaching_sensor_agent
+
+[Install]
+WantedBy=multi-user.target

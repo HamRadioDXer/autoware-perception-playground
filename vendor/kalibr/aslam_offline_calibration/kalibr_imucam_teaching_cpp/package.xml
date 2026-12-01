@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package format="3">
+  <name>kalibr_imucam_teaching_cpp</name>
+  <version>0.1.0</version>
+  <description>C++ Qt5 UI for Kalibr camera-IMU calibration</description>
+  <maintainer email="kalibr@example.com">Kalibr Teaching</maintainer>
+  <license>New BSD</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>Qt5</build_depend>
+  <build_depend>rclcpp</build_depend>
+  <build_depend>rosbag2_cpp</build_depend>
+
+  <exec_depend>kalibr</exec_depend>
+  <exec_depend>rclcpp</exec_depend>
+  <exec_depend>rosbag2_cpp</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

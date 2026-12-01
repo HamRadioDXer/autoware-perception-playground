@@ -1,0 +1,36 @@
+--- a/aslam_offline_calibration/kalibr_imucam_teaching_cpp/src/MainWindow.cpp
++++ b/aslam_offline_calibration/kalibr_imucam_teaching_cpp/src/MainWindow.cpp
+@@ -27,6 +27,24 @@
+ 
+ namespace {
+ 
++QString defaultTargetPath() {
++  for (const char* name : {"APP_KALIBR_WORKSPACE", "KALIBR_WS"}) {
++    const QString workspace = qEnvironmentVariable(name);
++    const QString target = QDir(workspace).filePath("calib_config/aprilgrid.yaml");
++    if (!workspace.isEmpty() && QFileInfo::exists(target))
++      return target;
++  }
++  QDir directory(QApplication::applicationDirPath());
++  for (int i = 0; i < 6; ++i) {
++    const QString target = directory.filePath("calib_config/aprilgrid.yaml");
++    if (QFileInfo::exists(target))
++      return target;
++    if (!directory.cdUp())
++      break;
++  }
++  return {};
++}
++
+ LineSeries makeLine(const QString& label, const QColor& color, const QVector<double>& t,
+                     const QVector<QVector3D>& v, int axis) {
+   LineSeries s;
+@@ -86,7 +104,7 @@
+   bag_edit_ = new QLineEdit;
+   camchain_edit_ = new QLineEdit;
+   imu_edit_ = new QLineEdit;
+-  target_edit_ = new QLineEdit("/home/wk/wk/cali_tools/kalibr-master/calib_config/aprilgrid.yaml");
++  target_edit_ = new QLineEdit(defaultTargetPath());
+ 
+   auto addFileRow = [&](int row, const QString& label, QLineEdit* edit, const QString& title,
+                         const QString& filter) {

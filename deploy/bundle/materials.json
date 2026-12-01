@@ -1,0 +1,153 @@
+{
+  "version": "2026.10-orin-v1",
+  "archives": {
+    "models": {
+      "filename": "teaching-models-2026.10-orin-v1.tar.gz",
+      "sha256": "98b2fda53d01a466e262df55fc25e63f87b1a7db63ea1e4b088f0abc98d8f52c",
+      "files": 12
+    },
+    "course": {
+      "filename": "teaching-course-data-2026.10-orin-v1.tar.gz",
+      "sha256": "1c5d773a9ef06a25ae9e7a0452cfe7bd5cce5a1bfbb7a8e47dfd6712049d4a50",
+      "files": 1986
+    }
+  },
+  "models": {
+    "files": {
+      "models/centerpoint/centerpoint_ml_package.param.yaml": {
+        "bytes": 1099,
+        "sha256": "9bbc16e521dd87c91cbadf1cb89c8b81393d1f8e1069af385aaba677576f0e27"
+      },
+      "models/centerpoint/centerpoint_sigma_ml_package.param.yaml": {
+        "bytes": 1099,
+        "sha256": "9bbc16e521dd87c91cbadf1cb89c8b81393d1f8e1069af385aaba677576f0e27"
+      },
+      "models/centerpoint/centerpoint_tiny_ml_package.param.yaml": {
+        "bytes": 1099,
+        "sha256": "e0846b08fbd023d6a7c085f5389d0ccaef8ad9cd2c5e1eb7dbc6583618e38424"
+      },
+      "models/centerpoint/deploy_metadata.yaml": {
+        "bytes": 18,
+        "sha256": "152536f053c3750b60d349800e1b983b418029d6dadf087614a00c661942a178"
+      },
+      "models/centerpoint/detection_class_remapper.param.yaml": {
+        "bytes": 2667,
+        "sha256": "c711f8875ece9b527dfe31ffc75f8c0de2e77945ef67860a959a4e04c36772d5"
+      },
+      "models/centerpoint/pts_backbone_neck_head_centerpoint.onnx": {
+        "bytes": 20140082,
+        "sha256": "3fe7e128955646740c41a25be0c8f141d5a94594fe79d7405fe2a859e391542e"
+      },
+      "models/centerpoint/pts_backbone_neck_head_centerpoint_tiny.onnx": {
+        "bytes": 20140082,
+        "sha256": "9bb0b634f3664bd098ce7d6a3d8a9fb7cc8d9b8252b27f302c71e43316bab551"
+      },
+      "models/centerpoint/pts_voxel_encoder_centerpoint.onnx": {
+        "bytes": 7429,
+        "sha256": "dc1a876580d86ee7a341d543f8ade2ede7f43bd032dc5b44155b1f0175405764"
+      },
+      "models/centerpoint/pts_voxel_encoder_centerpoint_tiny.onnx": {
+        "bytes": 7429,
+        "sha256": "2c53465715c1fd2e9dc5727ef3fca74f4cdf0538f74286b0946e219d0ca5693b"
+      },
+      "models/yolo/yolo26n.pt": {
+        "bytes": 5544453,
+        "sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+      },
+      "vendor/ufld/models/culane_res18.onnx": {
+        "bytes": 825197453,
+        "sha256": "2840ed293e9f87169fa1aa91f3a21c5be138e571a4b92b124d352317dc79de91"
+      },
+      "vendor/ufld/models/culane_res18.pth": {
+        "bytes": 825264756,
+        "sha256": "956616371ee758551c455d28c1c8a9732b39d7fbd85bc70b9869424a5121f967"
+      }
+    },
+    "sources": [
+      {
+        "name": "YOLO26n",
+        "framework": "Ultralytics 8.4.146",
+        "source": "https://github.com/ultralytics/ultralytics",
+        "upstream_commit": "dbeb470f7fc00458937b698bf34e220ae9d795f2",
+        "origin_record": "Existing yolo26/artifacts/ultralytics/build-manifest.json; weight hash verified",
+        "license_file": "vendor/ultralytics/LICENSE"
+      },
+      {
+        "name": "CenterPoint / CenterPoint Tiny",
+        "source": "https://awf.ml.dev.web.auto/perception/models/centerpoint/v2/",
+        "model_parameters": "models/centerpoint/*.param.yaml",
+        "source_documentation": "perception_ws/src/autoware_lidar_centerpoint/README.md"
+      },
+      {
+        "name": "UFLDv2 CULane ResNet-18",
+        "source": "https://github.com/cfzd/Ultra-Fast-Lane-Detection-v2",
+        "input": "1600x320",
+        "source_documentation": "vendor/ufld/README.md",
+        "license_file": "vendor/ufld/third_party/Ultra-Fast-Lane-Detection-v2/LICENSE"
+      }
+    ]
+  },
+  "course": {
+    "T4": {
+      "name": "T4 城市场景 · 公开人工标注",
+      "version": "t4-lidar-sample-v1",
+      "source_url": "https://autoware-files.s3.us-west-2.amazonaws.com/dataset/lidar_detection_sample_dataset.tar.gz",
+      "manifest": "data/perception/preset/manifest.json"
+    },
+    "KITTI": {
+      "source": "KITTI Tracking training subset",
+      "version": "kitti-tracking-0000-0002-v1",
+      "license": "CC BY-NC-SA 3.0; research / non-commercial education",
+      "source_url": "https://www.cvlibs.net/datasets/kitti/eval_tracking.php",
+      "origins": [
+        {
+          "url": "https://s3.eu-central-1.amazonaws.com/avg-kitti/data_tracking_calib.zip",
+          "etag": "\"c0df5bf6cff595c4abc8887732bd28da\"",
+          "archive_size": 89829,
+          "selected_files": 2
+        },
+        {
+          "url": "https://s3.eu-central-1.amazonaws.com/avg-kitti/data_tracking_oxts.zip",
+          "etag": "\"51d49690a70d50c543861b748416714b\"",
+          "archive_size": 8352970,
+          "selected_files": 2
+        },
+        {
+          "url": "https://s3.eu-central-1.amazonaws.com/avg-kitti/data_tracking_label_2.zip",
+          "etag": "\"d6017790d39ba180ad09eaf450e48f1f\"",
+          "archive_size": 2259128,
+          "selected_files": 2
+        },
+        {
+          "url": "https://s3.eu-central-1.amazonaws.com/avg-kitti/data_tracking_image_2.zip",
+          "etag": "\"5eed58a54608975e5c81b610b8461f2b-1886\"",
+          "archive_size": 15813146295,
+          "selected_files": 354
+        },
+        {
+          "url": "https://s3.eu-central-1.amazonaws.com/avg-kitti/data_tracking_velodyne.zip",
+          "etag": "\"0d9c3cd5f4e87178e7cf7501dbc8ddee-4391\"",
+          "archive_size": 36829852418,
+          "selected_files": 354
+        }
+      ],
+      "manifest": "data/perception/fusion/preset/manifest.json"
+    },
+    "GTSDB": {
+      "name": "GTSDB 真实道路交通标志",
+      "version": "gtsdb-4class-v1",
+      "source_url": "https://github.com/houbensebastian/GermanTrafficSignBenchmarks",
+      "manifest": "data/vision-course/gtsdb/manifest.json"
+    },
+    "calibration": {
+      "source": "Existing owner-provided rosbag2_curated and camera4 data",
+      "real_capture_validation": false,
+      "scope": "EXP04 real monocular bag; EXP05 has only one real scene, independent real-scene validation remains pending"
+    },
+    "road_video": {
+      "source": "https://github.com/udacity/CarND-LaneLines-P1",
+      "license": "MIT",
+      "manifest": "vendor/ufld/README.md"
+    }
+  }
+}

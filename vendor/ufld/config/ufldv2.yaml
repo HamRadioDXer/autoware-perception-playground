@@ -1,0 +1,7 @@
+ufldv2_lane_detector:
+  ros__parameters:
+    engine_path: ""
+    input_topic: "/camera/image_raw"
+    lanes_topic: "/perception/ufldv2/lanes"
+    overlay_topic: "/perception/ufldv2/overlay"
+    publish_overlay: false

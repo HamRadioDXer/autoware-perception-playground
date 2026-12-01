@@ -1,0 +1,65 @@
+experiment_code: EXP06
+version: exp06-2026.09-v1
+title: 激光雷达点云感知试验
+acceptance_mode: offline
+steps:
+  - {code: data, name: 数据准备}
+  - {code: cluster, name: 传统聚类}
+  - {code: centerpoint, name: 模型感知}
+  - {code: compare, name: 对比分析}
+  - {code: submit, name: 答题提交}
+dataset_version: t4-lidar-sample-v1
+model: centerpoint_tiny
+classes: [CAR, TRUCK, BUS, BICYCLE, PEDESTRIAN]
+roi: [-50.0, -50.0, -4.0, 50.0, 50.0, 6.0]
+iou_threshold: 0.25
+split_gap_sec: 2.0
+display_max_points: 100000
+practice_frame_limit: 12
+max_import_frames: 300
+min_free_bytes: 536870912
+max_dataset_bytes: 4294967296
+pass_score: 80
+reference_fraction: 0.8
+weights: {data: 10, cluster: 15, centerpoint: 15, compare: 10, cluster_f1: 10, centerpoint_f1: 10, class_f1: 10, questions: 20}
+parameters:
+  cluster:
+    ground_height: {default: 0.15, min: 0.05, max: 0.5, step: 0.05, label: 地面高度容差, unit: m, help: 容差越大，起伏地面更容易被剔除，低矮障碍也可能丢失。}
+    voxel_size: {default: 0.3, min: 0.1, max: 0.8, step: 0.05, label: 聚类体素边长, unit: m, help: 控制聚类搜索的空间网格，原始点云不变。}
+    tolerance: {default: 0.7, min: 0.2, max: 2.0, step: 0.1, label: 聚类距离, unit: m, help: 增大容易合并相邻目标，减小容易把一个目标拆开。}
+    min_points: {default: 10, min: 3, max: 100, step: 1, label: 最少点数, unit: 点, help: 小簇会被滤掉；远处目标点少，可能因此漏检。}
+  centerpoint:
+    confidence: {default: 0.35, min: 0.1, max: 0.9, step: 0.05, label: 置信分数阈值, unit: '', help: 模型分数不是精确概率，提高阈值通常减少误检并增加漏检。}
+    nms_iou: {default: 0.1, min: 0.05, max: 0.7, step: 0.05, label: NMS 重叠阈值, unit: '', help: 重叠框超过该值时抑制较低分框，过低可能抑制邻近目标。}
+answers:
+  - id: distance
+    kind: choice
+    required: true
+    prompt: 同样大小的目标在远处更容易漏检，主要原因是什么？
+    options: [{id: a, label: 点云通常更稀疏}, {id: b, label: 远处目标一定更小}, {id: c, label: 坐标单位发生改变}]
+    correct: a
+  - id: ground
+    kind: choice
+    required: true
+    prompt: 地面剔除过强可能造成什么问题？
+    options: [{id: a, label: 所有类别更准确}, {id: b, label: 低矮障碍被一起剔除}, {id: c, label: 增加原始点数}]
+    correct: b
+  - id: confidence
+    kind: choice
+    required: true
+    prompt: 提高检测置信阈值，通常有什么取舍？
+    options: [{id: a, label: 召回率必然提高}, {id: b, label: 标注不再需要}, {id: c, label: 误检可能减少但漏检可能增加}]
+    correct: c
+  - id: nms
+    kind: choice
+    required: true
+    prompt: NMS 的主要用途是什么？
+    options: [{id: a, label: 抑制同一目标的重复检测框}, {id: b, label: 自动生成真实标注}, {id: c, label: 补齐地面点}]
+    correct: a
+  - id: labels
+    kind: choice
+    required: true
+    prompt: 没有人工真值标注的 Bag 可以可信计算哪一项？
+    options: [{id: a, label: 检测召回率}, {id: b, label: 每帧运行时间和输出数量}, {id: c, label: 类别 F1}]
+    correct: b
+  - {id: analysis, kind: text, required: true, prompt: 结合标记的对比帧，解释一次合并、拆分、误检、漏检或结果一致现象，以及参数调整的影响。}

@@ -1,0 +1,31 @@
+# hik0406 — converted for FAST-Calib2 GUI / qr_params
+# Source: Pinhole cam_fx/fy/cx/cy + cam_d0..d3 (k1,k2,p1,p2)
+
+fx: 522.123514287681
+fy: 522.275153384482
+cx: 773.466430504725
+cy: 534.053165700174
+k1: 0.00324949759262203
+k2: -0.0171040538369167
+p1: 0.000669657443377146
+p2: -0.000350205468789575
+
+# Image size (reference only — not used by fast_calib node)
+image_width: 1440
+image_height: 1080
+
+# Extrinsic lidar→camera (from source config, for reference / other tools)
+Rcl:
+  - -0.0268174
+  - -0.9996167
+  - 0.0068816
+  - 0.0031490
+  - -0.0069686
+  - -0.9999707
+  - 0.9996354
+  - -0.0267949
+  - 0.0033346
+Pcl:
+  - 0.05244840203766792
+  - -0.0016383851096402353
+  - -0.0357066285147611

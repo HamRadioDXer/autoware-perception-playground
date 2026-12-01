@@ -1,0 +1,3 @@
+PyQt5>=5.15
+PyYAML>=5.4
+igraph>=0.10

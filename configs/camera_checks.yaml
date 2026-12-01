@@ -1,0 +1,15 @@
+version: exp01-native-camera-v2-six-slots
+# Only activated by APP_CAMERA_CHECK_PROVIDER=native_hub. No ROS scoring replacement for other sensors.
+width: 1920
+height: 1080
+min_hz: 28
+max_hz: 32
+stale_ms: 2000
+sample_seconds: 1.25
+channels:
+  - {id: video0, name: 相机 0, device_name: 'vi-output, sg_imx390 9-0041'}
+  - {id: video1, name: 相机 1, device_name: 'vi-output, sg_imx390 9-0042'}
+  - {id: video2, name: 相机 2, device_name: 'vi-output, sg_imx390 9-0043'}
+  - {id: video3, name: 相机 3, device_name: 'vi-output, sg_imx390 9-0044'}
+  - {id: video4, name: 相机 4, device_name: 'vi-output, sg_imx390 10-0041', required: false, reserved: true}
+  - {id: video5, name: 相机 5, device_name: 'vi-output, sg_imx390 10-0042', required: false, reserved: true}

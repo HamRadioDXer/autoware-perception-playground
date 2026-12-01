@@ -1,0 +1,114 @@
+--- a/backend/app/fusion_runtime.py
++++ b/backend/app/fusion_runtime.py
+@@ -17,6 +17,29 @@
+ from .calibration_runtime import Controls, write_json, sha256_file, verify_hashes
+ from .fusion_geometry import box_transform, project_box, transform
+ from .fusion_source import create_source
++
++
++def validate_vision_identity(identity):
++    """Approved Orin profiles; each actual version remains in the frozen identity."""
++    pair = (identity.get("torch", "").split("+")[0], identity.get("torchvision", "").split("+")[0])
++    if (identity.get("ultralytics") != "8.4.146" or
++            pair not in {("2.8.0", "0.23.0"), ("2.7.1", "0.22.1")} or
++            identity.get("architecture") != "aarch64" or identity.get("cuda") != "12.6"):
++        raise ValueError("YOLO 运行环境与 Orin 固定部署版本不一致")
++
++
++def validate_reference_identity(identity, release):
++    if not release:
++        return
++    frozen = release.get("runtime_identity")
++    if not frozen:
++        raise ValueError("Orin 参考缺少运行环境身份，请重新发布参考并领取新实验")
++    # Tracker configuration contains the declared student parameters. Its
++    # executable/library are already frozen by runtime_files; compare the
++    # parameter-independent GPU/model/runtime identity here.
++    for key in ("yolo", "centerpoint", "adapter_sha256", "source_manifest_sha256", "runtime_sha256"):
++        if identity.get(key) != frozen.get(key):
++            raise ValueError("运行环境与冻结参考不一致，请重新发布参考并领取新实验：" + key)
+ 
+ 
+ def digest(value):
+@@ -71,8 +94,7 @@
+             yolo = JsonProcess([req["vision_python"], "-u", "-m", "app.fusion_yolo", str(model_path)], directory/"yolo.log", control,
+                 env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1]), "YOLO_CONFIG_DIR": str(root/"yolo-config")})
+             yolo_identity = yolo.receive(timeout=180)
+-            if yolo_identity["ultralytics"] != "8.4.146" or yolo_identity["torch"] != "2.7.1+cu126":
+-                raise ValueError("YOLO 运行环境与课程固定版本不一致")
++            validate_vision_identity(yolo_identity)
+             cp_req = copy.deepcopy(req)
+             cp_req["course"] = {"release": {"model_hashes": req["model_hashes"]}}
+             pipeline = NativePipeline.create("centerpoint", {"confidence": params["detection"]["centerpoint_confidence"], "nms_iou": params["detection"]["centerpoint_nms"]}, cp_req, directory, control)
+@@ -80,6 +102,7 @@
+             identity = {"yolo": {**yolo_identity, "model_sha256": req["yolo_sha256"]}, "centerpoint": pipeline.runtime_identity,
+                         "adapter_sha256": sha256_file(adapter_exe), "tracker": tracker.identity if tracker else None,
+                         "source_manifest_sha256": req["source_manifest_sha256"], "runtime_sha256": sha256_file(Path(__file__))}
++            validate_reference_identity(identity, req["course"].get("release"))
+             write_json(directory/"identity.json", identity)
+             for index, packet in enumerate(source):
+                 control.check()
+--- a/backend/app/fusion_yolo.py
++++ b/backend/app/fusion_yolo.py
+@@ -3,6 +3,7 @@
+ The parent supplies trusted, hash-verified paths. This is not an HTTP endpoint.
+ """
+ import contextlib
++import platform
+ import json
+ import sys
+ import time
+@@ -12,13 +13,14 @@
+     with contextlib.redirect_stdout(sys.stderr):
+         import torch
+         import ultralytics
++        import torchvision
+         from ultralytics import YOLO
+         torch.set_num_threads(2)
+         torch.manual_seed(42)
+         model = YOLO(sys.argv[1])
+         # Keep weights on GPU for the entire continuous job.
+         model.to("cuda:0")
+-    print(json.dumps({"ok": True, "ready": True, "ultralytics": ultralytics.__version__, "torch": torch.__version__}), flush=True)
++    print(json.dumps({"ok": True, "ready": True, "ultralytics": ultralytics.__version__, "torch": torch.__version__, "torchvision": torchvision.__version__, "architecture": platform.machine(), "cuda": torch.version.cuda, "gpu": torch.cuda.get_device_name(0)}), flush=True)
+     mapping = {"car": "CAR", "person": "PEDESTRIAN", "truck": "TRUCK", "bus": "BUS", "bicycle": "BICYCLE", "motorcycle": "MOTORCYCLE"}
+     for line in sys.stdin:
+         try:
+--- a/scripts/publish_exp08_reference.py
++++ b/scripts/publish_exp08_reference.py
+@@ -19,6 +19,8 @@
+     request=json.loads((args.run/"request.json").read_text());response=json.loads((args.run/"result.json").read_text())
+     if not response.get("ok"): raise ValueError("参考运行未成功")
+     run=response["result"];verify_hashes(run["file_hashes"])
++    if run["identity"]["runtime_sha256"] != sha256_file(Path(__file__).resolve().parents[1]/"backend/app/fusion_runtime.py"):
++        raise ValueError("参考运行代码已变化，请重新实际运行")
+     frames=[f for f in manifest["frames"] if f["split"]=="evaluation"]
+     if len(frames)!=200 or [f["id"] for f in frames]!=run["frame_ids"] or run["parameters"]!=defaults(course): raise ValueError("参考输入必须是固定完整验收片段和默认参数")
+     outputs=[json.loads(Path(x["path"]).read_text()) for x in run["frames"]];truth=json.loads(Path(manifest["truth_path"]).read_text())
+@@ -43,7 +45,7 @@
+     if not all(c["rejected"] for c in checks.values()): raise ValueError("参考不能区分反例，拒绝发布")
+     release={"course_version":course["version"],"manifest_sha256":sha256_file(root/"manifest.json"),"metrics":{k:v for k,v in metrics.items() if k!="frames"},
+         "model_hashes":request["model_hashes"],"yolo_sha256":request["yolo_sha256"],"reference_run":str(args.run.resolve()),"reference_result_sha256":sha256_file(args.run/"result.json"),
+-        "counterexamples_passed":True,"counterexamples":checks,"runtime_files":runtime_files(settings)}
++        "runtime_identity":run["identity"],"counterexamples_passed":True,"counterexamples":checks,"runtime_files":runtime_files(settings)}
+     write_json(root/"release.json",release)
+     print(json.dumps({k:v for k,v in release.items() if k!="runtime_files"},ensure_ascii=False,indent=2))
+ 
+--- a/configs/exp08.yaml
++++ b/configs/exp08.yaml
+@@ -1,5 +1,5 @@
+ experiment_code: EXP08
+-version: exp08-2026.10-stream-v1
++version: exp08-2026.10-orin-jp621-v1
+ title: 多传感器融合感知实验
+ acceptance_mode: offline_streaming
+ source: kitti_offline
+--- a/backend/app/rules/exp08.yaml
++++ b/backend/app/rules/exp08.yaml
+@@ -1,5 +1,5 @@
+ experiment_code: EXP08
+-version: exp08-2026.10-stream-v1
++version: exp08-2026.10-orin-jp621-v1
+ title: 多传感器融合感知实验
+ acceptance_mode: offline_streaming
+ source: kitti_offline

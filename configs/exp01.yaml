@@ -1,0 +1,40 @@
+experiment_id: EXP01
+name: 传感器安装启动试验（动驾多源传感器配置与数据采集实验）
+total_score: 100
+steps:
+  - {code: installation, name: 传感器安装检查, order: 1}
+  - {code: connectivity, name: 通信连接确认, order: 2}
+  - {code: capture, name: 数据采集与验证, order: 3}
+manual_installation_items:
+  - camera_orientation
+  - lidar_mount
+  - gnss_antenna
+  - imu_mount
+  - wiring
+  - power
+attachments_required: false
+answers:
+  - {id: sensor_types, prompt: 本次实验共有多少类传感器接入？, required: true}
+  - {id: lidar_no_data, prompt: LiDAR Topic 存在但无点云时，可能有哪些原因？, required: true}
+capture:
+  allowed_duration_sec: [10, 15, 20, 30]
+  default_duration_sec: 10
+  storage_id: mcap
+  minimum_size_bytes: 1024
+  duration_tolerance: 0.9
+  message_tolerance: 0.8
+  dataset_pattern: '^exp01_[A-Za-z0-9_-]{1,48}$'
+  include_optional_topics: [/tf, /tf_static]
+rules:
+  - id: hardware_connection
+    name: 硬件连接
+    max_score: 30
+    evaluator: installation_answers_complete
+  - id: communication
+    name: 通信状态
+    max_score: 30
+    evaluator: lidar_pointcloud_available
+  - id: capture
+    name: 数据采集
+    max_score: 40
+    evaluator: capture_bag_downloaded
