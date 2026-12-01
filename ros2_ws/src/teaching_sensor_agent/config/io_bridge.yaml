@@ -1,0 +1,13 @@
+teaching_io_bridge:
+  ros__parameters:
+    # Disable this CAN adapter when the vehicle already has a ROS CAN driver.
+    can_enabled: true
+    can_interface: can0
+    can_topic: /from_can_bus
+    can_frame_id: can0
+    diagnostics_topic: /teaching/diagnostics/interfaces
+    network_interfaces: [eth1]
+    network_expected_ips: [192.168.176.202/24]
+    network_diagnostic_names: [network/eth1]
+    serial_devices: [/dev/ttyUSB0]
+    serial_diagnostic_names: [serial//dev/ttyUSB0]

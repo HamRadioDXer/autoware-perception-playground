@@ -1,0 +1,6 @@
+# Empty sensor_ids means all configured sensors. Unknown IDs are rejected.
+string[] sensor_ids
+---
+bool success
+SensorStatus[] sensors
+string message

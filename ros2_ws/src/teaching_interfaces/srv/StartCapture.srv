@@ -1,0 +1,9 @@
+# Strictly [A-Za-z0-9][A-Za-z0-9_-]{0,63}; never interpreted as a path.
+string dataset_name
+# Zero selects the configured default; the configured maximum is always enforced.
+uint32 duration_sec
+---
+bool accepted
+string capture_id
+string output_path
+string message

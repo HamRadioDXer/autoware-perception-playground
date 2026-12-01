@@ -1,0 +1,16 @@
+teaching_preview_gateway:
+  ros__parameters:
+    camera_ids: [cam_front, cam_front_left, cam_front_right, cam_rear_left, cam_rear_right, cam_rear]
+    camera_topics: [/camera0/image_raw, /camera1/image_raw, /camera2/image_raw,
+                    /camera3/image_raw, /camera4/image_raw, /camera5/image_raw]
+    camera_source_types: [sensor_msgs/msg/Image, sensor_msgs/msg/Image, sensor_msgs/msg/Image,
+                          sensor_msgs/msg/Image, sensor_msgs/msg/Image, sensor_msgs/msg/Image]
+    require_six_cameras: true
+    # The backend may read these atomically-replaced files. No HTTP write/control endpoint exists.
+    output_directory: /tmp/autonomous_teaching_platform/previews
+    max_fps: 5.0
+    output_width: 640
+    output_height: 360
+    jpeg_quality: 80
+    timeout_ms: 2000
+    rate_window_size: 30

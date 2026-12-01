@@ -1,0 +1,24 @@
+uint8 STATE_IDLE=0
+uint8 STATE_RECORDING=1
+uint8 STATE_STOPPING=2
+uint8 STATE_COMPLETED=3
+uint8 STATE_FAILED=4
+uint8 STATE_INTERRUPTED=5
+
+uint8 state
+string state_name
+string capture_id
+string dataset_name
+string output_path
+string storage_id
+builtin_interfaces/Time started_at
+builtin_interfaces/Time updated_at
+float64 requested_duration_sec
+float64 elapsed_sec
+float32 progress_percent
+string[] topics
+uint64[] message_counts
+uint64 total_messages
+uint64 bytes_written
+string recovery_info
+string error_message

@@ -1,0 +1,21 @@
+teaching_bag_manager:
+  ros__parameters:
+    # Only this operator-owned root and strict dataset leaf names are accepted.
+    root_directory: /opt/autonomous_teaching_platform/data/experiments
+    allowed_output_root: /opt/autonomous_teaching_platform/data/experiments
+    job_root: /tmp/teaching_bag_manager
+    allowed_durations_sec: [10, 15, 20, 30]
+    default_duration_sec: 10
+    max_duration_sec: 300
+    max_bagfile_size: 0
+    max_cache_size: 104857600
+    # This is the complete capture allowlist. StartCapture cannot add, remove, or replace topics.
+    fixed_topics:
+      [/camera0/image_raw, /camera1/image_raw, /camera2/image_raw, /camera3/image_raw,
+       /camera4/image_raw, /camera5/image_raw, /rslidar_points,
+       /sensing/imu/imu_data, /rtk_nav_fix_data, /from_can_bus, /tf, /tf_static]
+    fixed_topic_types:
+      [sensor_msgs/msg/Image, sensor_msgs/msg/Image, sensor_msgs/msg/Image,
+       sensor_msgs/msg/Image, sensor_msgs/msg/Image, sensor_msgs/msg/Image,
+       sensor_msgs/msg/PointCloud2, sensor_msgs/msg/Imu, sensor_msgs/msg/NavSatFix,
+       can_msgs/msg/Frame, tf2_msgs/msg/TFMessage, tf2_msgs/msg/TFMessage]

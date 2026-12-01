@@ -1,0 +1,8 @@
+# A committed server-owned task ID. Never a path or user-supplied command.
+string job_id
+# start, cancel, status
+string action
+---
+bool accepted
+string status_json
+string message

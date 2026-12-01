@@ -1,0 +1,21 @@
+uint8 QUALITY_UNKNOWN=0
+uint8 QUALITY_PASS=1
+uint8 QUALITY_WARN=2
+uint8 QUALITY_FAIL=3
+
+string sensor_id
+string sensor_type
+string topic
+bool required
+bool online
+float64 hz
+float64 expected_min_hz
+float64 expected_max_hz
+float64 latency_ms
+builtin_interfaces/Time last_message_stamp
+builtin_interfaces/Time last_arrival_time
+uint64 message_count
+float32 packet_loss_percent
+uint8 quality_level
+string quality
+string detail_json

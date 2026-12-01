@@ -1,0 +1,8 @@
+std_msgs/Header header
+SensorStatus[] sensors
+bool all_required_online
+float64 current_timestamp_skew_ms
+float64 mean_timestamp_skew_ms
+float64 max_timestamp_skew_ms
+uint64 timestamp_skew_samples
+string summary_json

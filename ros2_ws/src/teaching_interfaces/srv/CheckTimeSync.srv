@@ -1,0 +1,11 @@
+# Empty sensor_ids means all online, timestamped sensors. CAN is ignored.
+string[] sensor_ids
+# A non-positive value requests the configured threshold.
+float64 max_allowed_skew_ms
+---
+bool success
+float64 observed_skew_ms
+float64 mean_skew_ms
+float64 max_skew_ms
+uint64 sample_count
+string message

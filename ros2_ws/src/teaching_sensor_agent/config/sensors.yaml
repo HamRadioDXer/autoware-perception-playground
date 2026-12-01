@@ -1,0 +1,40 @@
+teaching_sensor_agent:
+  ros__parameters:
+    # These defaults match the currently checked-in Orin launch files. Deployments must verify
+    # them with `ros2 topic list -t`; no topic is inferred from a UI label.
+    sensor_ids:
+      [cam_front, cam_front_left, cam_front_right, cam_rear_left, cam_rear_right, cam_rear,
+       lidar_main, imu_main, gnss_main, can_main]
+    sensor_types:
+      [camera, camera, camera, camera, camera, camera, lidar, imu, gnss, can]
+    sensor_topics:
+      [/camera0/image_raw, /camera1/image_raw, /camera2/image_raw, /camera3/image_raw,
+       /camera4/image_raw, /camera5/image_raw, /rslidar_points,
+       /sensing/imu/imu_data, /rtk_nav_fix_data, /from_can_bus]
+    sensor_message_types:
+      [sensor_msgs/msg/Image, sensor_msgs/msg/Image, sensor_msgs/msg/Image,
+       sensor_msgs/msg/Image, sensor_msgs/msg/Image, sensor_msgs/msg/Image,
+       sensor_msgs/msg/PointCloud2, sensor_msgs/msg/Imu, sensor_msgs/msg/NavSatFix, can_msgs/msg/Frame]
+    sensor_check_modes:
+      [data, data, data, data, data, data, data, data, connectivity, connectivity]
+    sensor_interfaces: ['', '', '', '', '', '', '', '', '', can0]
+    sensor_required: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    sensor_min_hz: [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 8.0, 45.0, 1.0, 1.0]
+    sensor_max_hz: [40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 20.0, 400.0, 60.0, 0.0]
+    sensor_timeout_ms: [2000.0, 2000.0, 2000.0, 2000.0, 2000.0, 2000.0,
+                        2000.0, 1000.0, 3000.0, 3000.0]
+    sensor_window_sizes: [30, 30, 30, 30, 30, 30, 20, 100, 20, 20]
+    publish_period_ms: 500
+    snapshot_path: /tmp/teaching_sensor_agent/status.json
+    network_interfaces: [eth1]
+    network_expected_ips: [192.168.176.202/24]
+    network_required: [1]
+    serial_devices: [/dev/ttyUSB0]
+    serial_probe_modes: [stat_only]
+    serial_required: [1]
+    time_sync.max_skew_ms: 20.0
+    time_sync.window_size: 100
+    interface_diagnostics_topic: /teaching/diagnostics/interfaces
+    interface_diagnostics_timeout_ms: 2000.0
+    network_diagnostic_names: [network/eth1]
+    serial_diagnostic_names: [serial//dev/ttyUSB0]

@@ -1,0 +1,15 @@
+string sensor_id
+string topic
+string source_type
+bool online
+bool frame_available
+float64 source_hz
+uint32 source_width
+uint32 source_height
+uint32 output_width
+uint32 output_height
+uint64 frame_count
+builtin_interfaces/Time last_source_stamp
+builtin_interfaces/Time last_output_time
+string output_path
+string detail
